@@ -292,6 +292,15 @@
 
 .translation-popup-extension .translation-popup-body {
     max-height: min(420px, 60vh, var(--ait-popup-space, 420px));
+    /* Ends on a whole line where round() is supported. */
+    max-height: calc(
+        round(
+                down,
+                min(420px, 60vh, var(--ait-popup-space, 420px)) - 6px,
+                var(--ait-popup-line, 25px)
+            ) +
+            6px
+    );
     margin: 0;
     padding-block: 6px 15px;
     padding-inline: 16px;
@@ -333,6 +342,15 @@
 .translation-popup-extension.popup-state-error .translation-popup-content {
     font-size: 14px;
     line-height: 22px;
+}
+
+.translation-popup-extension.popup-state-error .translation-popup-body {
+    --ait-popup-line: 22px;
+}
+
+.translation-popup-extension
+    .translation-popup-body:has(.translation-popup-content:dir(rtl)) {
+    --ait-popup-line: 28px;
 }
 
 /* Right-to-left scripts read small at Latin sizes. */
@@ -387,10 +405,12 @@
 
 .translation-popup-extension .translation-popup-debug-details {
     margin: 0;
-    padding: 8px 10px;
-    border: 0;
+    /* Block borders, not padding, so scrolled text is clipped at a whole line. */
+    padding: 0 10px;
+    border: solid var(--ait-well);
+    border-width: 8px 0;
     border-radius: 8px;
-    background: var(--ait-well);
+    background: var(--ait-well) padding-box;
     color: var(--ait-ink);
     font: 12px/18px var(--ait-font-mono);
     text-align: left;
@@ -510,6 +530,8 @@
     font-size: 13.5px;
     font-weight: 600;
     line-height: 20px;
+    /* Clips the progress bar to the rounded corners. */
+    overflow: hidden;
     animation: ai-translator-appear 0.12s ease-out;
 }
 
@@ -566,20 +588,18 @@
     margin-block-start: -3px;
 }
 
-/* A full-width bar under the status line while a run is in progress. */
+/* A bar along the bottom edge while a run is in progress. It takes no row, so the toast keeps one height. */
 #translation-loading-indicator .ai-translator-progress-track {
-    flex: 0 0 100%;
-    height: 4px;
-    margin-block: 2px;
-    overflow: hidden;
-    border-radius: 999px;
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    height: 3px;
     background: color-mix(in srgb, var(--ait-ink) 14%, transparent);
 }
 
 #translation-loading-indicator .ai-translator-progress-bar {
     display: block;
     height: 100%;
-    border-radius: 999px;
     background: var(--ait-accent-fill);
     transition: width 0.3s ease;
 }

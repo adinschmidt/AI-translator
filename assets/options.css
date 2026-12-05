@@ -542,8 +542,8 @@ div[data-settings-mode] > .section:first-child {
     left: 0;
     right: 0;
     z-index: 30;
-    /* Seven whole rows, so the list never ends mid-row. */
-    max-height: 234px;
+    /* Six whole rows, so the list never ends mid-row and stays inside its card. */
+    max-height: 202px;
     overflow-y: auto;
     border: 1px solid var(--rim-strong);
     border-radius: 12px;
@@ -831,7 +831,11 @@ div[data-settings-mode] > .section:first-child {
         margin-inline-start: auto;
     }
 
+    /* A long title is cut short before the header takes a second row. */
     .page-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
     }
 

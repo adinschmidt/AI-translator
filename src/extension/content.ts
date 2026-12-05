@@ -89,6 +89,8 @@ if ((window as any).hasRun) {
         "IFRAME",
         "OBJECT",
         "EMBED",
+        // Line breaks and indentation carry meaning here, and units are sent with whitespace collapsed.
+        "PRE",
     ]);
 
     const INTERACTIVE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "OPTION", "BUTTON"]);
