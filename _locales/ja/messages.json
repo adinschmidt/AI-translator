@@ -24,10 +24,10 @@
         "message": "翻訳エラー: APIキーまたはエンドポイントが未設定です。拡張機能の設定で構成してください。"
     },
     "contentTranslating": {
-        "message": "翻訳中..."
+        "message": "翻訳中…"
     },
     "contentTranslatingPage": {
-        "message": "ページを翻訳中..."
+        "message": "ページを翻訳中…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "選択範囲を翻訳"
@@ -48,13 +48,13 @@
         "message": "ユーザーによって翻訳が停止されました。"
     },
     "contentPreparing": {
-        "message": "準備中..."
+        "message": "準備中…"
     },
     "contentNoTranslatableContentFound": {
         "message": "翻訳可能なコンテンツが見つかりませんでした"
     },
     "contentTranslatingChunksCount": {
-        "message": "$1 チャンクを翻訳中..."
+        "message": "$1 チャンクを翻訳中…"
     },
     "contentProgressTranslatedChunks": {
         "message": "$1/$2 チャンクを翻訳しました"
@@ -87,13 +87,13 @@
         "message": "翻訳を受信できませんでした"
     },
     "contentTranslatingElementsCount": {
-        "message": "$1 要素を翻訳しています..."
+        "message": "$1 要素を翻訳しています…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "要素を翻訳中... $1/$2 ($3%)$4"
+        "message": "要素を翻訳中… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "読み込み中..."
+        "message": "読み込み中…"
     },
     "contentDebugDetails": {
         "message": "デバッグの詳細"
@@ -103,6 +103,15 @@
     },
     "optionsHeading": {
         "message": "AI Translator 設定"
+    },
+    "optionsModeLabel": {
+        "message": "設定モード"
+    },
+    "optionsModeBasic": {
+        "message": "基本"
+    },
+    "optionsModeAdvanced": {
+        "message": "詳細"
     },
     "optionsSectionConnection": {
         "message": "接続"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "UI言語"
     },
-    "optionsUiLanguageHelp": {
-        "message": "デフォルトはブラウザの言語に従います。"
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "デフォルト (ブラウザ言語)"
     },
@@ -142,15 +148,6 @@
     },
     "optionsThemeSystem": {
         "message": "システム"
-    },
-    "optionsThemeSystemHint": {
-        "message": "システムはブラウザまたはOSの配色に従います。"
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "詳細モード"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "有効にすると、エンドポイント、モデル、カスタムプロンプトを編集できます。"
     },
     "optionsProviderLabel": {
         "message": "プロバイダー"
@@ -176,9 +173,6 @@
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "例: クリンゴン語、ラテン語、pt-BR"
     },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "言語名はその言語で表示されます。<strong>カスタム…</strong>を選択して独自の言語を入力できます。"
-    },
     "optionsAdvancedProviderHelp": {
         "message": "エンドポイントが期待する形式を選択します。"
     },
@@ -196,9 +190,6 @@
     },
     "optionsFillDefaultButton": {
         "message": "デフォルトを入力"
-    },
-    "optionsModelFilterHelp": {
-        "message": "モデルをフィルタリングするために入力します。お使いのモデルがリストにない場合は、入力を続けてカスタム モデル名を使用します。"
     },
     "optionsOllamaNoteHtml": {
         "message": "<strong>注:</strong> Chrome 拡張機能からのリクエストを許可するには、<code>OLLAMA_ORIGINS=\"*\" ollama serve</code> で Ollama を起動する必要がある場合があります。"
@@ -224,9 +215,6 @@
     "optionsExtraInstructionsPlaceholder": {
         "message": "例: フォーマルな口調を使用し、専門用語を保持する"
     },
-    "optionsExtraInstructionsHelp": {
-        "message": "AI 翻訳者に関する追加の指示 (トーン、スタイル、用語の設定)。"
-    },
     "optionsShowTranslateButtonLabel": {
         "message": "選択時に翻訳ボタンを表示"
     },
@@ -237,7 +225,7 @@
         "message": "選択翻訳ウィンドウを開いたままにする"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "X 閉じるボタンを追加し、ページ上の他の場所をクリックしたときに選択翻訳ウィンドウが閉じないようにします。"
+        "message": "翻訳ウィンドウは閉じるまで開いたままになるため、ページ上に複数表示しておけます。"
     },
     "optionsDebugModeLabel": {
         "message": "デバッグモードを有効化"
@@ -249,10 +237,10 @@
         "message": "機密データを編集"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "翻訳 API にテキストを送信する前に、電話番号、社会保障番号、メールアドレス、その他の機密データを自動的に削除します。警告: すべての機密情報を検出できる保証はありません。"
+        "message": "翻訳 API にテキストを送信する前に、電話番号、社会保障番号、メールアドレス、その他の機密データを自動的に削除します。"
     },
-    "optionsFooterCreditPrefix": {
-        "message": "アイコンはピクセルパーフェクトが作成しました"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "すべての機密情報を検出できる保証はありません。"
     },
     "optionsCustomOptionLabel": {
         "message": "カスタム…"
@@ -315,10 +303,10 @@
         "message": "モデルの取得は $1 に対して構成されていません。"
     },
     "optionsModelStatusLoadingModels": {
-        "message": "モデルをロード中..."
+        "message": "モデルをロード中…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "$2 から $1 モデルをロードしました。"
+        "message": "$2 のモデル $1 件が利用可能です。"
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 組み込みの提案を表示しています。"
@@ -339,7 +327,10 @@
         "message": "推論をカスタマイズ"
     },
     "optionsReasoningHelp": {
-        "message": "オフの場合、推奨モデルには低コストの翻訳設定を、それ以外にはプロバイダーの既定値を使います。非対応のレベルは無視または拒否される場合があります。Qwen Flash は None で思考をオフ、それ以外でオンにします。"
+        "message": "オフの場合、推奨モデルには低コストの翻訳設定を、それ以外にはプロバイダーの既定値を使います。非対応のレベルは無視または拒否される場合があります。"
+    },
+    "optionsReasoningQwenNote": {
+        "message": "Qwen Flash は None で思考をオフ、それ以外でオンにします。"
     },
     "optionsReasoningLevel": {
         "message": "推論レベル"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "非常に高い"
     }
-
 }

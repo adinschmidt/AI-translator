@@ -24,10 +24,10 @@
         "message": "خطأ في الترجمة: مفتاح API أو نقطة النهاية غير مضبوطة. يرجى ضبطها من إعدادات الإضافة."
     },
     "contentTranslating": {
-        "message": "جارٍ الترجمة..."
+        "message": "جارٍ الترجمة…"
     },
     "contentTranslatingPage": {
-        "message": "جارٍ ترجمة الصفحة..."
+        "message": "جارٍ ترجمة الصفحة…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "ترجمة التحديد"
@@ -48,13 +48,13 @@
         "message": "توقفت الترجمة من قبل المستخدم."
     },
     "contentPreparing": {
-        "message": "جارٍ التحضير..."
+        "message": "جارٍ التحضير…"
     },
     "contentNoTranslatableContentFound": {
         "message": "لم يتم العثور على محتوى قابل للترجمة"
     },
     "contentTranslatingChunksCount": {
-        "message": "ترجمة $1 القطع..."
+        "message": "ترجمة $1 القطع…"
     },
     "contentProgressTranslatedChunks": {
         "message": "تمت ترجمة مقاطع $1/$2"
@@ -87,13 +87,13 @@
         "message": "لم يتم تلقي أي ترجمة"
     },
     "contentTranslatingElementsCount": {
-        "message": "ترجمة العناصر $1..."
+        "message": "ترجمة العناصر $1…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "ترجمة العناصر... $1/$2 ($3%)$4"
+        "message": "ترجمة العناصر… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "جارٍ التحميل..."
+        "message": "جارٍ التحميل…"
     },
     "contentDebugDetails": {
         "message": "تفاصيل التصحيح"
@@ -103,6 +103,15 @@
     },
     "optionsHeading": {
         "message": "إعدادات AI Translator"
+    },
+    "optionsModeLabel": {
+        "message": "وضع الإعدادات"
+    },
+    "optionsModeBasic": {
+        "message": "أساسي"
+    },
+    "optionsModeAdvanced": {
+        "message": "متقدم"
     },
     "optionsSectionConnection": {
         "message": "الاتصال"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "لغة واجهة المستخدم"
     },
-    "optionsUiLanguageHelp": {
-        "message": "الافتراضي يتبع لغة المتصفح الخاص بك."
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "الافتراضي (لغة المتصفح)"
     },
@@ -142,15 +148,6 @@
     },
     "optionsThemeSystem": {
         "message": "النظام"
-    },
-    "optionsThemeSystemHint": {
-        "message": "يتبع النظام مخطط الألوان في المتصفح أو نظام التشغيل."
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "الوضع المتقدم"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "فعّله لتعديل نقاط النهاية والنماذج والتعليمات المخصصة."
     },
     "optionsProviderLabel": {
         "message": "المزوّد"
@@ -176,9 +173,6 @@
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "مثال: Klingon أو Latin أو pt-BR"
     },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "يتم عرض أسماء اللغات بتلك اللغة. اختر <strong>مخصص...</strong> لكتابة ما تريد."
-    },
     "optionsAdvancedProviderHelp": {
         "message": "حدد التنسيق الذي تتوقعه نقطة النهاية الخاصة بك."
     },
@@ -197,9 +191,6 @@
     "optionsFillDefaultButton": {
         "message": "ملء الافتراضي"
     },
-    "optionsModelFilterHelp": {
-        "message": "اكتب لتصفية النماذج. إذا لم يكن النموذج الخاص بك مدرجًا، فاستمر في الكتابة لاستخدام اسم نموذج مخصص."
-    },
     "optionsOllamaNoteHtml": {
         "message": "<strong>ملاحظة:</strong> قد يلزم بدء تشغيل Ollama بـ <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> للسماح بالطلبات من ملحقات Chrome."
     },
@@ -216,16 +207,13 @@
         "message": "على سبيل المثال، https://api.openai.com/v1/chat/completions"
     },
     "optionsAdvancedTargetLanguageHelpHtml": {
-        "message": "اللغة التي سيتم ترجمة النص إليها. اختر <strong>مخصص...</strong> لكتابة ما تريد."
+        "message": "اللغة التي سيتم ترجمة النص إليها. اختر <strong>مخصص…</strong> لكتابة ما تريد."
     },
     "optionsExtraInstructionsLabel": {
         "message": "تعليمات إضافية (اختياري)"
     },
     "optionsExtraInstructionsPlaceholder": {
         "message": "على سبيل المثال، استخدم النبرة الرسمية، واحتفظ بالمصطلحات الفنية"
-    },
-    "optionsExtraInstructionsHelp": {
-        "message": "تعليمات إضافية لمترجم الذكاء الاصطناعي (النغمة والأسلوب وتفضيلات المصطلحات)."
     },
     "optionsShowTranslateButtonLabel": {
         "message": "إظهار زر الترجمة عند التحديد"
@@ -237,7 +225,7 @@
         "message": "إبقاء نافذة ترجمة التحديد مفتوحة"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "يضيف زر إغلاق X ويمنع إغلاق نافذة ترجمة التحديد عند النقر في أي مكان آخر بالصفحة."
+        "message": "تبقى نوافذ الترجمة مفتوحة إلى أن تغلقها، فيمكنك إبقاء عدة نوافذ على الصفحة."
     },
     "optionsDebugModeLabel": {
         "message": "تفعيل وضع التصحيح"
@@ -249,10 +237,10 @@
         "message": "تنقيح البيانات الحساسة"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "يزيل تلقائيًا أرقام الهواتف وأرقام الضمان الاجتماعي وعناوين البريد الإلكتروني والبيانات الحساسة الأخرى قبل إرسال النص إلى واجهات برمجة الترجمة. تحذير: لا يوجد ضمان بأنه سيلتقط جميع المعلومات الحساسة."
+        "message": "يزيل تلقائيًا أرقام الهواتف وأرقام الضمان الاجتماعي وعناوين البريد الإلكتروني والبيانات الحساسة الأخرى قبل إرسال النص إلى واجهات برمجة الترجمة."
     },
-    "optionsFooterCreditPrefix": {
-        "message": "أيقونة من تصميم Pixel Perfect من"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "لا يوجد ضمان بأنه سيلتقط جميع المعلومات الحساسة."
     },
     "optionsCustomOptionLabel": {
         "message": "مخصص…"
@@ -315,10 +303,10 @@
         "message": "لم يتم تكوين جلب النموذج لـ $1."
     },
     "optionsModelStatusLoadingModels": {
-        "message": "جارٍ تحميل النماذج..."
+        "message": "جارٍ تحميل النماذج…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "تم تحميل $1 نموذج(نماذج) من $2."
+        "message": "النماذج المتاحة من ⁨$2⁩ (⁨$1⁩)"
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 عرض الاقتراحات المضمنة."
@@ -339,7 +327,10 @@
         "message": "تخصيص الاستدلال"
     },
     "optionsReasoningHelp": {
-        "message": "عند التعطيل تُستخدم إعدادات ترجمة اقتصادية للنماذج الموصى بها وافتراضيات المزود لغيرها. قد تُتجاهل المستويات غير المدعومة أو تُرفض. يعطّل None التفكير في Qwen Flash وتفعّله المستويات الأخرى."
+        "message": "عند التعطيل تُستخدم إعدادات ترجمة اقتصادية للنماذج الموصى بها وافتراضيات المزود لغيرها. قد تُتجاهل المستويات غير المدعومة أو تُرفض."
+    },
+    "optionsReasoningQwenNote": {
+        "message": "يعطّل None التفكير في Qwen Flash وتفعّله المستويات الأخرى."
     },
     "optionsReasoningLevel": {
         "message": "مستوى الاستدلال"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "مرتفع جدًا"
     }
-
 }

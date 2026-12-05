@@ -2,7 +2,7 @@
 
 Cliquez sur l'icône de l'extension. Les modifications sont enregistrées automatiquement. La langue de l'interface, parmi 12 langues ou celle du navigateur, est indépendante de la langue cible. Le thème peut être clair, sombre ou suivre le système.
 
-Le mode simple propose OpenAI, Anthropic et Google. Le mode avancé propose 13 fournisseurs et conserve clé, modèle, endpoint et raisonnement par fournisseur. Chaque mode garde sa langue cible, initialement l'anglais, et accepte une langue personnalisée. Enregistrer en mode simple rétablit le modèle et l'endpoint par défaut du fournisseur. Cloudflare AI Gateway conserve son endpoint, car il contient votre ID de compte.
+Le mode simple propose OpenAI, Anthropic et Google. Le mode avancé propose 13 fournisseurs et conserve clé, modèle, endpoint et raisonnement par fournisseur. La langue cible est conservée quand vous changez de mode. Elle est initialement l'anglais et vous pouvez saisir une langue personnalisée. Le mode simple traduit avec le modèle et l'endpoint par défaut du fournisseur, sans modifier ceux enregistrés en mode avancé. Cloudflare AI Gateway conserve son endpoint, car il contient votre ID de compte.
 
 **Actualiser les modèles** interroge le fournisseur, comme certains changements de fournisseur, clé ou endpoint. En cas d'échec, des suggestions intégrées restent disponibles. Filtrez la liste ou saisissez un ID. **Valeur par défaut** rétablit le champ concerné.
 

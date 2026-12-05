@@ -10,49 +10,115 @@
     <body>
         <main class="page">
             <header class="page-header">
-                <img class="page-icon" src="images/icon48.png" alt="" />
+                <span class="page-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" focusable="false">
+                        <rect width="32" height="32" rx="8" fill="#2b4acb" />
+                        <path
+                            d="M4 22.5L8.5 10l4.5 12.5M5.800 18.4h5.400M23 8.500v2.500M17.5 11.5h11M19.800 12.5c.9 4.400 3.100 7.400 7.700 10M26.200 12.500c-.9 4.400-3.100 7.400-7.700 10"
+                            fill="none"
+                            stroke="#fff"
+                            stroke-width="2.6"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                </span>
                 <h1 class="page-title" data-i18n="optionsHeading">
                     AI Translator Settings
                 </h1>
-                <a
-                    id="help-docs-link"
-                    href="https://adinschmidt.com/AI-translator/getting-started"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-i18n="optionsDocumentation"
-                    >Documentation</a
+                <div
+                    id="status-message"
+                    class="page-status"
+                    role="status"
+                    aria-live="polite"
                 >
-            </header>
-
-            <div class="group">
-                <div class="row row-inline">
-                    <div class="row-text">
-                        <label
-                            for="advanced-mode-toggle"
-                            class="label"
-                            data-i18n="optionsAdvancedModeLabel"
-                            >Advanced mode</label
-                        >
-                        <p class="help" data-i18n="optionsAdvancedModeHelp">
-                            Turn on to edit endpoints, models, and custom prompts.
-                        </p>
-                    </div>
-                    <label class="switch">
+                    <span class="page-status-icon" aria-hidden="true"></span>
+                    <span id="status-message-text"></span>
+                </div>
+                <div
+                    class="segmented"
+                    role="radiogroup"
+                    aria-label="Settings mode"
+                    data-i18n-aria-label="optionsModeLabel"
+                >
+                    <label class="segmented-option">
                         <input
-                            type="checkbox"
-                            id="advanced-mode-toggle"
-                            name="advanced-mode-toggle"
-                            role="switch"
-                            aria-label="Advanced mode"
-                            data-i18n-aria-label="optionsAdvancedModeLabel"
+                            type="radio"
+                            id="settings-mode-basic"
+                            name="settings-mode"
+                            value="basic"
                         />
-                        <span class="switch-track"></span>
+                        <span data-i18n="optionsModeBasic">Basic</span>
+                    </label>
+                    <label class="segmented-option">
+                        <input
+                            type="radio"
+                            id="settings-mode-advanced"
+                            name="settings-mode"
+                            value="advanced"
+                        />
+                        <span data-i18n="optionsModeAdvanced">Advanced</span>
                     </label>
                 </div>
-            </div>
+            </header>
 
             <!-- Basic mode -->
             <div data-settings-mode="basic" class="hidden">
+                <section class="section">
+                    <h2 class="section-title" data-i18n="optionsSectionTranslation">
+                        Translation
+                    </h2>
+                    <div class="group">
+                        <div class="row row-inline">
+                            <div class="row-text">
+                                <label
+                                    for="basic-target-language"
+                                    class="label"
+                                    data-i18n="optionsTargetLanguageLabel"
+                                    >Target language</label
+                                >
+                                <p
+                                    class="help"
+                                    data-i18n-html="optionsAdvancedTargetLanguageHelpHtml"
+                                >
+                                    The language to translate text into. Choose
+                                    <strong>Custom…</strong> to type your own.
+                                </p>
+                            </div>
+                            <div class="row-control">
+                                <select
+                                    id="basic-target-language"
+                                    name="basic-target-language"
+                                    class="select"
+                                ></select>
+                            </div>
+                            <div
+                                id="basic-target-language-custom-container"
+                                class="row-sub row-inline hidden"
+                            >
+                                <div class="row-text">
+                                    <label
+                                        for="basic-target-language-custom"
+                                        class="label"
+                                        data-i18n="optionsCustomTargetLanguageLabel"
+                                        >Custom target language</label
+                                    >
+                                </div>
+                                <div class="row-control">
+                                    <input
+                                        type="text"
+                                        id="basic-target-language-custom"
+                                        name="basic-target-language-custom"
+                                        class="input"
+                                        placeholder="e.g., Klingon, Latin, or pt-BR"
+                                        data-i18n-placeholder="optionsCustomTargetLanguagePlaceholder"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <section class="section">
                     <h2 class="section-title" data-i18n="optionsSectionConnection">
                         Connection
@@ -91,7 +157,8 @@
                                 type="text"
                                 id="basic-cloudflare-account-id"
                                 name="basic-cloudflare-account-id"
-                                class="input cloudflare-account-id"
+                                class="input input-mono cloudflare-account-id"
+                                dir="ltr"
                                 autocomplete="off"
                                 spellcheck="false"
                             />
@@ -102,75 +169,47 @@
                         </div>
 
                         <div class="row row-stack">
-                            <label
-                                for="basic-api-key"
-                                class="label"
-                                data-i18n="optionsApiKeyLabel"
-                                >API key</label
-                            >
+                            <div class="label-line">
+                                <label
+                                    for="basic-api-key"
+                                    class="label"
+                                    data-i18n="optionsApiKeyLabel"
+                                    >API key</label
+                                >
+                                <a
+                                    id="basic-provider-key-docs-link"
+                                    class="label-action"
+                                    href="https://adinschmidt.com/AI-translator/providers#general-setup"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    ><span data-i18n="optionsHowToGetKey"
+                                        >How to get a key</span
+                                    ><svg
+                                        class="icon"
+                                        viewBox="0 0 16 16"
+                                        aria-hidden="true"
+                                        focusable="false"
+                                    >
+                                        <path
+                                            d="M6.5 3.5H3.5v9h9v-3M9 3.5h3.5V7M12.5 3.5 7.5 8.5"
+                                        /></svg
+                                ></a>
+                            </div>
                             <input
                                 type="password"
                                 id="basic-api-key"
                                 name="basic-api-key"
-                                class="input"
+                                class="input input-mono"
+                                dir="ltr"
+                                autocomplete="off"
+                                spellcheck="false"
                                 placeholder="Enter your API key"
                                 data-i18n-placeholder="optionsApiKeyPlaceholder"
                             />
                             <p class="help" data-i18n="optionsApiKeyHelp">
-                                Your key is saved in extension storage. If browser sync
-                                is on, it also syncs to your other signed-in devices.
+                                Your key is saved in extension storage. If browser sync is
+                                on, it also syncs to your other signed‑in devices.
                             </p>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="section">
-                    <h2 class="section-title" data-i18n="optionsSectionTranslation">
-                        Translation
-                    </h2>
-                    <div class="group">
-                        <div class="row row-inline">
-                            <div class="row-text">
-                                <label
-                                    for="basic-target-language"
-                                    class="label"
-                                    data-i18n="optionsTargetLanguageLabel"
-                                    >Target language</label
-                                >
-                                <p
-                                    class="help"
-                                    data-i18n-html="optionsBasicTargetLanguageHelpHtml"
-                                >
-                                    Language names are shown in that language. Choose
-                                    <strong>Custom…</strong> to type your own.
-                                </p>
-                            </div>
-                            <div class="row-control">
-                                <select
-                                    id="basic-target-language"
-                                    name="basic-target-language"
-                                    class="select"
-                                ></select>
-                            </div>
-                            <div
-                                id="basic-target-language-custom-container"
-                                class="row-extra hidden"
-                            >
-                                <label
-                                    for="basic-target-language-custom"
-                                    class="label"
-                                    data-i18n="optionsCustomTargetLanguageLabel"
-                                    >Custom target language</label
-                                >
-                                <input
-                                    type="text"
-                                    id="basic-target-language-custom"
-                                    name="basic-target-language-custom"
-                                    class="input"
-                                    placeholder="e.g., Klingon, Latin, or pt-BR"
-                                    data-i18n-placeholder="optionsCustomTargetLanguagePlaceholder"
-                                />
-                            </div>
                         </div>
                     </div>
                 </section>
@@ -178,259 +217,6 @@
 
             <!-- Advanced mode -->
             <div data-settings-mode="advanced">
-                <section class="section">
-                    <h2 class="section-title" data-i18n="optionsSectionConnection">
-                        Connection
-                    </h2>
-                    <div class="group">
-                        <div class="row row-inline">
-                            <div class="row-text">
-                                <label
-                                    for="api-type"
-                                    class="label"
-                                    data-i18n="optionsProviderLabel"
-                                    >Provider</label
-                                >
-                                <p class="help">
-                                    <span data-i18n="optionsAdvancedProviderHelp"
-                                        >Select the format your endpoint expects.</span
-                                    >
-                                    <a
-                                        id="provider-key-docs-link"
-                                        href="https://adinschmidt.com/AI-translator/providers#general-setup"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        data-i18n="optionsHowToGetKey"
-                                        >How to get a key</a
-                                    >
-                                </p>
-                            </div>
-                            <div class="row-control">
-                                <select
-                                    id="api-type"
-                                    name="api-type"
-                                    class="select"
-                                ></select>
-                            </div>
-                        </div>
-
-                        <div class="row row-stack hidden">
-                            <label
-                                for="cloudflare-account-id"
-                                class="label"
-                                data-i18n="optionsCloudflareAccountIdLabel"
-                                >Cloudflare account ID</label
-                            >
-                            <input
-                                type="text"
-                                id="cloudflare-account-id"
-                                name="cloudflare-account-id"
-                                class="input cloudflare-account-id"
-                                autocomplete="off"
-                                spellcheck="false"
-                            />
-                            <p class="help" data-i18n="optionsCloudflareAccountIdHelp">
-                                Find it in the Cloudflare dashboard. It sets your endpoint
-                                URL.
-                            </p>
-                        </div>
-
-                        <div class="row row-stack">
-                            <label
-                                for="api-key"
-                                class="label"
-                                data-i18n="optionsApiKeyLabel"
-                                >API key</label
-                            >
-                            <input
-                                type="password"
-                                id="api-key"
-                                name="api-key"
-                                required
-                                class="input"
-                                placeholder="Enter your API key"
-                                data-i18n-placeholder="optionsApiKeyPlaceholder"
-                            />
-                            <p class="help" data-i18n="optionsApiKeyHelp">
-                                Your key is saved in extension storage. If browser sync
-                                is on, it also syncs to your other signed-in devices.
-                            </p>
-                        </div>
-
-                        <div class="row row-stack" id="model-name-container">
-                            <label
-                                for="model-name"
-                                class="label"
-                                data-i18n="optionsModelNameLabel"
-                                >Model</label
-                            >
-                            <div class="model-controls">
-                                <div id="model-name-combobox" class="model-name-combobox">
-                                    <input
-                                        type="text"
-                                        id="model-name"
-                                        name="model-name"
-                                        required
-                                        role="combobox"
-                                        aria-autocomplete="list"
-                                        aria-expanded="false"
-                                        aria-controls="model-options-list"
-                                        class="input"
-                                        placeholder="e.g., gpt-4o"
-                                        data-i18n-placeholder="optionsModelNamePlaceholder"
-                                    />
-                                    <div
-                                        id="model-options-container"
-                                        class="model-options hidden"
-                                    >
-                                        <ul
-                                            id="model-options-list"
-                                            class="model-options-list"
-                                            role="listbox"
-                                        ></ul>
-                                        <p
-                                            id="model-options-empty"
-                                            class="model-options-empty hidden"
-                                        ></p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    id="refresh-models"
-                                    class="button"
-                                    data-i18n="optionsRefreshModelsButton"
-                                >
-                                    Refresh models
-                                </button>
-                                <button
-                                    type="button"
-                                    id="fill-default-model"
-                                    class="button"
-                                    data-i18n="optionsFillDefaultButton"
-                                >
-                                    Use default
-                                </button>
-                            </div>
-                            <p id="model-list-status" class="help"></p>
-                            <p class="help" data-i18n="optionsModelFilterHelp">
-                                Type to filter models. If your model is not listed, keep
-                                typing to use a custom model name.
-                            </p>
-                            <p
-                                id="ollama-model-note"
-                                class="note hidden"
-                                data-i18n-html="optionsOllamaNoteHtml"
-                            >
-                                <strong>Note:</strong> Ollama may need to be started with
-                                <code>OLLAMA_ORIGINS="*" ollama serve</code>
-                                to allow requests from Chrome extensions.
-                            </p>
-                        </div>
-
-                        <div class="row row-inline">
-                            <div class="row-text">
-                                <label
-                                    for="reasoning-override"
-                                    class="label"
-                                    data-i18n="optionsReasoningOverride"
-                                    >Override reasoning</label
-                                >
-                                <p class="help" data-i18n="optionsReasoningHelp">
-                                    Off uses economical translation defaults for
-                                    recommended models, and provider defaults for other
-                                    models. Unsupported levels may be ignored or
-                                    rejected. Qwen Flash maps None to thinking off and
-                                    other levels to thinking on.
-                                </p>
-                            </div>
-                            <label class="switch">
-                                <input
-                                    type="checkbox"
-                                    id="reasoning-override"
-                                    role="switch"
-                                    aria-label="Override reasoning"
-                                    data-i18n-aria-label="optionsReasoningOverride"
-                                    aria-controls="reasoning-level-container"
-                                />
-                                <span class="switch-track"></span>
-                            </label>
-                            <div id="reasoning-level-container" class="row-extra hidden">
-                                <label
-                                    for="reasoning-level"
-                                    class="label"
-                                    data-i18n="optionsReasoningLevel"
-                                    >Reasoning level</label
-                                >
-                                <select
-                                    id="reasoning-level"
-                                    disabled
-                                    class="select select-compact"
-                                >
-                                    <option value="none" data-i18n="optionsReasoningNone">
-                                        None
-                                    </option>
-                                    <option
-                                        value="minimal"
-                                        data-i18n="optionsReasoningMinimal"
-                                    >
-                                        Minimal
-                                    </option>
-                                    <option
-                                        value="low"
-                                        data-i18n="optionsReasoningLow"
-                                        selected
-                                    >
-                                        Low
-                                    </option>
-                                    <option
-                                        value="medium"
-                                        data-i18n="optionsReasoningMedium"
-                                    >
-                                        Medium
-                                    </option>
-                                    <option value="high" data-i18n="optionsReasoningHigh">
-                                        High
-                                    </option>
-                                    <option
-                                        value="xhigh"
-                                        data-i18n="optionsReasoningXhigh"
-                                    >
-                                        Extra high
-                                    </option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="row row-stack">
-                            <label
-                                for="api-endpoint"
-                                class="label"
-                                data-i18n="optionsApiEndpointLabel"
-                                >Endpoint URL</label
-                            >
-                            <div class="field-with-button">
-                                <input
-                                    type="url"
-                                    id="api-endpoint"
-                                    name="api-endpoint"
-                                    required
-                                    class="input"
-                                    placeholder="e.g., https://api.openai.com/v1/chat/completions"
-                                    data-i18n-placeholder="optionsApiEndpointPlaceholder"
-                                />
-                                <button
-                                    type="button"
-                                    id="fill-default-endpoint"
-                                    class="button"
-                                    data-i18n="optionsFillDefaultButton"
-                                >
-                                    Use default
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
                 <section class="section">
                     <h2 class="section-title" data-i18n="optionsSectionTranslation">
                         Translation
@@ -461,22 +247,26 @@
                             </div>
                             <div
                                 id="advanced-target-language-custom-container"
-                                class="row-extra hidden"
+                                class="row-sub row-inline hidden"
                             >
-                                <label
-                                    for="advanced-target-language-custom"
-                                    class="label"
-                                    data-i18n="optionsCustomTargetLanguageLabel"
-                                    >Custom target language</label
-                                >
-                                <input
-                                    type="text"
-                                    id="advanced-target-language-custom"
-                                    name="advanced-target-language-custom"
-                                    class="input"
-                                    placeholder="e.g., Klingon, Latin, or pt-BR"
-                                    data-i18n-placeholder="optionsCustomTargetLanguagePlaceholder"
-                                />
+                                <div class="row-text">
+                                    <label
+                                        for="advanced-target-language-custom"
+                                        class="label"
+                                        data-i18n="optionsCustomTargetLanguageLabel"
+                                        >Custom target language</label
+                                    >
+                                </div>
+                                <div class="row-control">
+                                    <input
+                                        type="text"
+                                        id="advanced-target-language-custom"
+                                        name="advanced-target-language-custom"
+                                        class="input"
+                                        placeholder="e.g., Klingon, Latin, or pt-BR"
+                                        data-i18n-placeholder="optionsCustomTargetLanguagePlaceholder"
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -495,10 +285,310 @@
                                 placeholder="e.g., Use formal tone, preserve technical terms"
                                 data-i18n-placeholder="optionsExtraInstructionsPlaceholder"
                             ></textarea>
-                            <p class="help" data-i18n="optionsExtraInstructionsHelp">
-                                Additional instructions for the AI translator (tone,
-                                style, terminology preferences).
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2 class="section-title" data-i18n="optionsSectionConnection">
+                        Connection
+                    </h2>
+                    <div class="group">
+                        <div class="row row-inline">
+                            <div class="row-text">
+                                <label
+                                    for="api-type"
+                                    class="label"
+                                    data-i18n="optionsProviderLabel"
+                                    >Provider</label
+                                >
+                                <p class="help" data-i18n="optionsAdvancedProviderHelp">
+                                    Select the format your endpoint expects.
+                                </p>
+                            </div>
+                            <div class="row-control">
+                                <select
+                                    id="api-type"
+                                    name="api-type"
+                                    class="select"
+                                ></select>
+                            </div>
+                        </div>
+
+                        <div class="row row-stack hidden">
+                            <label
+                                for="cloudflare-account-id"
+                                class="label"
+                                data-i18n="optionsCloudflareAccountIdLabel"
+                                >Cloudflare account ID</label
+                            >
+                            <input
+                                type="text"
+                                id="cloudflare-account-id"
+                                name="cloudflare-account-id"
+                                class="input input-mono cloudflare-account-id"
+                                dir="ltr"
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                            <p class="help" data-i18n="optionsCloudflareAccountIdHelp">
+                                Find it in the Cloudflare dashboard. It sets your endpoint
+                                URL.
                             </p>
+                        </div>
+
+                        <div class="row row-stack">
+                            <div class="label-line">
+                                <label
+                                    for="api-key"
+                                    class="label"
+                                    data-i18n="optionsApiKeyLabel"
+                                    >API key</label
+                                >
+                                <a
+                                    id="provider-key-docs-link"
+                                    class="label-action"
+                                    href="https://adinschmidt.com/AI-translator/providers#general-setup"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    ><span data-i18n="optionsHowToGetKey"
+                                        >How to get a key</span
+                                    ><svg
+                                        class="icon"
+                                        viewBox="0 0 16 16"
+                                        aria-hidden="true"
+                                        focusable="false"
+                                    >
+                                        <path
+                                            d="M6.5 3.5H3.5v9h9v-3M9 3.5h3.5V7M12.5 3.5 7.5 8.5"
+                                        /></svg
+                                ></a>
+                            </div>
+                            <input
+                                type="password"
+                                id="api-key"
+                                name="api-key"
+                                required
+                                class="input input-mono"
+                                dir="ltr"
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="Enter your API key"
+                                data-i18n-placeholder="optionsApiKeyPlaceholder"
+                            />
+                            <p class="help" data-i18n="optionsApiKeyHelp">
+                                Your key is saved in extension storage. If browser sync is
+                                on, it also syncs to your other signed‑in devices.
+                            </p>
+                        </div>
+
+                        <div class="row row-stack" id="model-name-container">
+                            <div class="label-line">
+                                <label
+                                    for="model-name"
+                                    class="label"
+                                    data-i18n="optionsModelNameLabel"
+                                    >Model</label
+                                >
+                                <span class="label-actions">
+                                    <button
+                                        type="button"
+                                        id="refresh-models"
+                                        class="label-action label-action-refresh"
+                                        data-i18n="optionsRefreshModelsButton"
+                                    >
+                                        Refresh models
+                                    </button>
+                                    <button
+                                        type="button"
+                                        id="fill-default-model"
+                                        class="label-action label-action-reset"
+                                        data-i18n="optionsFillDefaultButton"
+                                    >
+                                        Use default
+                                    </button>
+                                </span>
+                            </div>
+                            <div id="model-name-combobox" class="combobox">
+                                <input
+                                    type="text"
+                                    id="model-name"
+                                    name="model-name"
+                                    required
+                                    role="combobox"
+                                    aria-autocomplete="list"
+                                    aria-expanded="false"
+                                    aria-controls="model-options-list"
+                                    class="input input-mono"
+                                    dir="ltr"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    placeholder="e.g., gpt-4o"
+                                    data-i18n-placeholder="optionsModelNamePlaceholder"
+                                />
+                                <svg
+                                    class="icon combobox-chevron"
+                                    viewBox="0 0 16 16"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                >
+                                    <path d="M4 6l4 4 4-4" />
+                                </svg>
+                                <div
+                                    id="model-options-container"
+                                    class="model-options hidden"
+                                >
+                                    <ul
+                                        id="model-options-list"
+                                        class="model-options-list"
+                                        role="listbox"
+                                    ></ul>
+                                    <p
+                                        id="model-options-empty"
+                                        class="model-options-empty hidden"
+                                    ></p>
+                                </div>
+                            </div>
+                            <p
+                                id="model-list-status"
+                                class="field-status"
+                                role="status"
+                            ></p>
+                            <p
+                                id="ollama-model-note"
+                                class="note hidden"
+                                data-i18n-html="optionsOllamaNoteHtml"
+                            >
+                                <strong>Note:</strong> Ollama may need to be started with
+                                <code>OLLAMA_ORIGINS="*" ollama serve</code>
+                                to allow requests from Chrome extensions.
+                            </p>
+                        </div>
+
+                        <div class="row row-stack">
+                            <div class="label-line">
+                                <label
+                                    for="api-endpoint"
+                                    class="label"
+                                    data-i18n="optionsApiEndpointLabel"
+                                    >Endpoint URL</label
+                                >
+                                <button
+                                    type="button"
+                                    id="fill-default-endpoint"
+                                    class="label-action label-action-reset"
+                                    data-i18n="optionsFillDefaultButton"
+                                >
+                                    Use default
+                                </button>
+                            </div>
+                            <input
+                                type="url"
+                                id="api-endpoint"
+                                name="api-endpoint"
+                                required
+                                class="input input-mono"
+                                dir="ltr"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="api-endpoint-error"
+                                placeholder="e.g., https://api.openai.com/v1/chat/completions"
+                                data-i18n-placeholder="optionsApiEndpointPlaceholder"
+                            />
+                            <p
+                                id="api-endpoint-error"
+                                class="field-status is-error hidden"
+                                role="alert"
+                            ></p>
+                        </div>
+
+                        <div class="row row-inline">
+                            <div class="row-text">
+                                <label
+                                    for="reasoning-override"
+                                    class="label"
+                                    data-i18n="optionsReasoningOverride"
+                                    >Override reasoning</label
+                                >
+                                <p class="help" data-i18n="optionsReasoningHelp">
+                                    Off uses economical translation defaults for
+                                    recommended models, and provider defaults for other
+                                    models. Unsupported levels may be ignored or rejected.
+                                </p>
+                            </div>
+                            <label class="switch">
+                                <input
+                                    type="checkbox"
+                                    id="reasoning-override"
+                                    role="switch"
+                                    aria-label="Override reasoning"
+                                    data-i18n-aria-label="optionsReasoningOverride"
+                                    aria-controls="reasoning-level-container"
+                                />
+                                <span class="switch-track"></span>
+                            </label>
+                            <div
+                                id="reasoning-level-container"
+                                class="row-sub row-inline hidden"
+                            >
+                                <div class="row-text">
+                                    <label
+                                        for="reasoning-level"
+                                        class="label"
+                                        data-i18n="optionsReasoningLevel"
+                                        >Reasoning level</label
+                                    >
+                                    <p
+                                        id="reasoning-qwen-note"
+                                        class="help hidden"
+                                        data-i18n="optionsReasoningQwenNote"
+                                    >
+                                        Qwen Flash maps None to thinking off and other
+                                        levels to thinking on.
+                                    </p>
+                                </div>
+                                <div class="row-control">
+                                    <select id="reasoning-level" disabled class="select">
+                                        <option
+                                            value="none"
+                                            data-i18n="optionsReasoningNone"
+                                        >
+                                            None
+                                        </option>
+                                        <option
+                                            value="minimal"
+                                            data-i18n="optionsReasoningMinimal"
+                                        >
+                                            Minimal
+                                        </option>
+                                        <option
+                                            value="low"
+                                            data-i18n="optionsReasoningLow"
+                                            selected
+                                        >
+                                            Low
+                                        </option>
+                                        <option
+                                            value="medium"
+                                            data-i18n="optionsReasoningMedium"
+                                        >
+                                            Medium
+                                        </option>
+                                        <option
+                                            value="high"
+                                            data-i18n="optionsReasoningHigh"
+                                        >
+                                            High
+                                        </option>
+                                        <option
+                                            value="xhigh"
+                                            data-i18n="optionsReasoningXhigh"
+                                        >
+                                            Extra high
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -516,8 +606,8 @@
                                 >Show Translate button on selection</label
                             >
                             <p class="help" data-i18n="optionsShowTranslateButtonHelp">
-                                Shows a small Translate button when you select text on
-                                any page. Requires site access on all pages.
+                                Shows a small Translate button when you select text on any
+                                page. Requires site access on all pages.
                             </p>
                         </div>
                         <label class="switch">
@@ -542,8 +632,8 @@
                             >
                             <p class="help" data-i18n="optionsKeepPopupOpenHelp">
                                 Adds an X close button and prevents the selection
-                                translation window from closing when clicking elsewhere
-                                on the page.
+                                translation window from closing when clicking elsewhere on
+                                the page.
                             </p>
                         </div>
                         <label class="switch">
@@ -568,9 +658,14 @@
                             >
                             <p class="help" data-i18n="optionsRedactSensitiveDataHelp">
                                 Automatically removes phone numbers, SSNs, email
-                                addresses, and other sensitive data before sending text
-                                to translation APIs. Warning: not guaranteed to catch
-                                all sensitive info.
+                                addresses, and other sensitive data before sending text to
+                                translation APIs.
+                            </p>
+                            <p
+                                class="help help-warning"
+                                data-i18n="optionsRedactSensitiveDataWarning"
+                            >
+                                Not guaranteed to catch all sensitive info.
                             </p>
                         </div>
                         <label class="switch">
@@ -600,9 +695,6 @@
                                 data-i18n="optionsUiLanguageLabel"
                                 >Interface language</label
                             >
-                            <p class="help" data-i18n="optionsUiLanguageHelp">
-                                Default follows your browser language.
-                            </p>
                         </div>
                         <div class="row-control">
                             <select
@@ -612,7 +704,6 @@
                             ></select>
                         </div>
                     </div>
-
                     <div class="row row-inline">
                         <div class="row-text">
                             <span
@@ -621,12 +712,9 @@
                                 data-i18n="optionsThemeLegend"
                                 >Theme</span
                             >
-                            <p class="help" data-i18n="optionsThemeSystemHint">
-                                System follows your browser or OS color scheme.
-                            </p>
                         </div>
                         <div
-                            class="segmented"
+                            class="segmented row-control"
                             role="radiogroup"
                             aria-labelledby="ui-theme-label"
                         >
@@ -732,8 +820,8 @@
                                 >Enable debug mode</label
                             >
                             <p class="help" data-i18n="optionsDebugModeHelp">
-                                Adds detailed logs to browser/extension consoles and
-                                shows detailed error info in translation popups.
+                                Adds detailed logs to browser/extension consoles and shows
+                                detailed error info in translation popups.
                             </p>
                         </div>
                         <label class="switch">
@@ -750,25 +838,23 @@
                 </div>
             </section>
 
-            <p class="credit">
-                <span data-i18n="optionsFooterCreditPrefix"
-                    >Icon made by Pixel perfect from</span
-                >
+            <footer class="page-footer">
                 <a
-                    href="https://www.flaticon.com/"
+                    id="help-docs-link"
+                    href="https://adinschmidt.com/AI-translator/getting-started"
                     target="_blank"
                     rel="noopener noreferrer"
-                    >www.flaticon.com</a
-                >
-            </p>
+                    ><span data-i18n="optionsDocumentation">Documentation</span
+                    ><svg
+                        class="icon"
+                        viewBox="0 0 16 16"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <path d="M6.5 3.5H3.5v9h9v-3M9 3.5h3.5V7M12.5 3.5 7.5 8.5" /></svg
+                ></a>
+            </footer>
         </main>
-
-        <div
-            id="status-message"
-            class="status-toast"
-            role="status"
-            aria-live="polite"
-        ></div>
 
         <script src="options.js"></script>
     </body>

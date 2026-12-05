@@ -24,10 +24,10 @@
         "message": "Translation Error: API Key or Endpoint not set. Please configure in extension settings."
     },
     "contentTranslating": {
-        "message": "Translating..."
+        "message": "Translating…"
     },
     "contentTranslatingPage": {
-        "message": "Translating page..."
+        "message": "Translating page…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "Translate selection"
@@ -48,13 +48,13 @@
         "message": "Translation stopped by user."
     },
     "contentPreparing": {
-        "message": "Preparing..."
+        "message": "Preparing…"
     },
     "contentNoTranslatableContentFound": {
         "message": "No translatable content found"
     },
     "contentTranslatingChunksCount": {
-        "message": "Translating $1 sections..."
+        "message": "Translating $1 sections…"
     },
     "contentProgressTranslatedChunks": {
         "message": "Translated $1 of $2 sections"
@@ -87,13 +87,13 @@
         "message": "No translation received"
     },
     "contentTranslatingElementsCount": {
-        "message": "Translating $1 elements..."
+        "message": "Translating $1 elements…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "Translating elements... $1/$2 ($3%)$4"
+        "message": "Translating elements… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "Loading..."
+        "message": "Loading…"
     },
     "contentDebugDetails": {
         "message": "Debug details"
@@ -103,6 +103,15 @@
     },
     "optionsHeading": {
         "message": "AI Translator Settings"
+    },
+    "optionsModeLabel": {
+        "message": "Settings mode"
+    },
+    "optionsModeBasic": {
+        "message": "Basic"
+    },
+    "optionsModeAdvanced": {
+        "message": "Advanced"
     },
     "optionsSectionConnection": {
         "message": "Connection"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "Interface language"
     },
-    "optionsUiLanguageHelp": {
-        "message": "Default follows your browser language."
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "Default (Browser language)"
     },
@@ -143,15 +149,6 @@
     "optionsThemeSystem": {
         "message": "System"
     },
-    "optionsThemeSystemHint": {
-        "message": "System follows your browser or OS color scheme."
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "Advanced mode"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "Turn on to edit endpoints, models, and custom prompts."
-    },
     "optionsProviderLabel": {
         "message": "Provider"
     },
@@ -165,7 +162,7 @@
         "message": "Enter your API key"
     },
     "optionsApiKeyHelp": {
-        "message": "Your key is saved in extension storage. If browser sync is on, it also syncs to your other signed-in devices."
+        "message": "Your key is saved in extension storage. If browser sync is on, it also syncs to your other signed‑in devices."
     },
     "optionsTargetLanguageLabel": {
         "message": "Target language"
@@ -175,9 +172,6 @@
     },
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "e.g., Klingon, Latin, or pt-BR"
-    },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "Language names are shown in that language. Choose <strong>Custom…</strong> to type your own."
     },
     "optionsAdvancedProviderHelp": {
         "message": "Select the format your endpoint expects."
@@ -196,9 +190,6 @@
     },
     "optionsFillDefaultButton": {
         "message": "Use default"
-    },
-    "optionsModelFilterHelp": {
-        "message": "Type to filter models. If your model is not listed, keep typing to use a custom model name."
     },
     "optionsOllamaNoteHtml": {
         "message": "<strong>Note:</strong> Ollama may need to be started with <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> to allow requests from Chrome extensions."
@@ -224,9 +215,6 @@
     "optionsExtraInstructionsPlaceholder": {
         "message": "e.g., Use formal tone, preserve technical terms"
     },
-    "optionsExtraInstructionsHelp": {
-        "message": "Additional instructions for the AI translator (tone, style, terminology preferences)."
-    },
     "optionsShowTranslateButtonLabel": {
         "message": "Show Translate button on selection"
     },
@@ -237,7 +225,7 @@
         "message": "Keep selection translation window open"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "Adds an X close button and prevents the selection translation window from closing when clicking elsewhere on the page."
+        "message": "Translation windows stay open until you close them, so you can keep several on the page."
     },
     "optionsDebugModeLabel": {
         "message": "Enable debug mode"
@@ -249,10 +237,10 @@
         "message": "Redact sensitive data"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "Automatically removes phone numbers, SSNs, email addresses, and other sensitive data before sending text to translation APIs. Warning: not guaranteed to catch all sensitive info."
+        "message": "Automatically removes phone numbers, SSNs, email addresses, and other sensitive data before sending text to translation APIs."
     },
-    "optionsFooterCreditPrefix": {
-        "message": "Icon made by Pixel perfect from"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "Not guaranteed to catch all sensitive info."
     },
     "optionsCustomOptionLabel": {
         "message": "Custom…"
@@ -315,10 +303,10 @@
         "message": "Model fetching is not configured for $1."
     },
     "optionsModelStatusLoadingModels": {
-        "message": "Loading models..."
+        "message": "Loading models…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "Loaded $1 model(s) from $2."
+        "message": "$1 models available from $2."
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 Showing built-in suggestions."
@@ -339,7 +327,10 @@
         "message": "Override reasoning"
     },
     "optionsReasoningHelp": {
-        "message": "Off uses economical translation defaults for recommended models, and provider defaults for other models. Unsupported levels may be ignored or rejected. Qwen Flash maps None to thinking off and other levels to thinking on."
+        "message": "Off uses economical translation defaults for recommended models, and provider defaults for other models. Unsupported levels may be ignored or rejected."
+    },
+    "optionsReasoningQwenNote": {
+        "message": "Qwen Flash maps None to thinking off and other levels to thinking on."
     },
     "optionsReasoningLevel": {
         "message": "Reasoning level"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "Extra high"
     }
-
 }

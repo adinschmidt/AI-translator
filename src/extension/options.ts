@@ -46,6 +46,7 @@ import {
 } from "../shared/constants/languages";
 import {
     getI18nMessageOrFallback,
+    getActiveUIDirection,
     getActiveUILocale,
     getActiveUILanguagePreference,
     initializeI18n,
@@ -60,6 +61,8 @@ const apiKeyInput = document.getElementById("api-key") as HTMLInputElement;
 const apiEndpointInput = document.getElementById("api-endpoint") as HTMLInputElement;
 const apiTypeSelect = document.getElementById("api-type") as HTMLSelectElement;
 const statusMessage = document.getElementById("status-message") as HTMLElement;
+const statusMessageText = document.getElementById("status-message-text") as HTMLElement;
+const apiEndpointError = document.getElementById("api-endpoint-error") as HTMLElement;
 const fillDefaultEndpointButton = document.getElementById(
     "fill-default-endpoint",
 ) as HTMLButtonElement;
@@ -72,6 +75,7 @@ const reasoningLevelSelect = document.getElementById(
 const reasoningLevelContainer = document.getElementById(
     "reasoning-level-container",
 ) as HTMLElement;
+const reasoningQwenNote = document.getElementById("reasoning-qwen-note") as HTMLElement;
 
 function updateReasoningControls(): void {
     reasoningLevelContainer.classList.toggle("hidden", !reasoningOverrideInput.checked);
@@ -109,9 +113,9 @@ const extraInstructionsInput = document.getElementById(
     "extra-instructions",
 ) as HTMLTextAreaElement;
 
-const advancedModeToggle = document.getElementById(
-    "advanced-mode-toggle",
-) as HTMLInputElement;
+const settingsModeInputs = Array.from(
+    document.querySelectorAll<HTMLInputElement>('input[name="settings-mode"]'),
+);
 const uiLanguageSelect = document.getElementById("ui-language") as HTMLSelectElement;
 const uiThemeInputs = Array.from(
     document.querySelectorAll<HTMLInputElement>('input[name="ui-theme"]'),
@@ -152,9 +156,11 @@ const cloudflareAccountIdInputs = Array.from(
     document.querySelectorAll<HTMLInputElement>(".cloudflare-account-id"),
 );
 const modelNameContainer = document.getElementById("model-name-container") as HTMLElement;
-const providerKeyDocsLink = document.getElementById(
-    "provider-key-docs-link",
-) as HTMLAnchorElement | null;
+const providerKeyDocsLinks = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>(
+        "#provider-key-docs-link, #basic-provider-key-docs-link",
+    ),
+);
 const helpDocsLink = document.getElementById(
     "help-docs-link",
 ) as HTMLAnchorElement | null;
@@ -183,6 +189,8 @@ interface ProviderModelOptionsState {
     statusText: string;
 }
 
+type FieldStatusTone = "info" | "error";
+
 let providerSettings: ProviderSettingsMap = {};
 let settingsMode: SettingsMode = SETTINGS_MODE_BASIC;
 let basicTargetLanguage = BASIC_TARGET_LANGUAGE_DEFAULT;
@@ -196,6 +204,7 @@ let systemThemeMediaQuery: MediaQueryList | null = null;
 let providerModelOptionsState: Partial<Record<Provider, ProviderModelOptionsState>> = {};
 let activeModelFetchRequestId = 0;
 let isModelDropdownOpen = false;
+let isModelFilterActive = false;
 let activeModelOptionIndex = -1;
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -293,6 +302,7 @@ function refreshTargetLanguageDropdownLabels(): void {
 
 function localizeOptionsPage(): void {
     document.documentElement.lang = getActiveUILocale();
+    document.documentElement.dir = getActiveUIDirection();
 
     const textElements = document.querySelectorAll<HTMLElement>("[data-i18n]");
     for (const element of textElements) {
@@ -566,15 +576,40 @@ function truncateErrorDetails(details: string, maxLength = 180): string {
     return `${normalized.slice(0, maxLength - 1)}…`;
 }
 
+/** Pulls the human-readable message out of a provider's JSON error body. */
+function extractProviderErrorMessage(body: string): string {
+    try {
+        const parsed: unknown = JSON.parse(body);
+        if (typeof parsed === "object" && parsed !== null && "error" in parsed) {
+            const error = parsed.error;
+            if (typeof error === "string") {
+                return error;
+            }
+            if (
+                typeof error === "object" &&
+                error !== null &&
+                "message" in error &&
+                typeof error.message === "string"
+            ) {
+                return error.message;
+            }
+        }
+    } catch {
+        // Not JSON, so the body itself is the best description available.
+    }
+    return body;
+}
+
 async function fetchJsonOrThrow(url: string, init?: RequestInit): Promise<any> {
     const response = await fetch(url, init);
     if (!response.ok) {
-        const details = truncateErrorDetails(await response.text());
-        throw new Error(
-            details
-                ? `HTTP ${response.status}: ${response.statusText} (${details})`
-                : `HTTP ${response.status}: ${response.statusText}`,
+        const details = truncateErrorDetails(
+            extractProviderErrorMessage(await response.text()),
         );
+        const status = [`HTTP ${response.status}`, response.statusText]
+            .filter(Boolean)
+            .join(" ");
+        throw new Error(details ? `${status}: ${details}` : status);
     }
     return response.json();
 }
@@ -610,11 +645,27 @@ function resolveFallbackModels(provider: Provider, currentModel = ""): string[] 
     );
 }
 
-function setModelListStatus(message: string): void {
+function setModelListStatus(message: string, tone: FieldStatusTone = "info"): void {
     if (!modelListStatus) {
         return;
     }
     modelListStatus.textContent = message;
+    modelListStatus.classList.toggle("is-error", tone === "error");
+}
+
+/** Shows or clears the error under the endpoint field. */
+function setEndpointError(message: string): void {
+    apiEndpointError.textContent = message;
+    apiEndpointError.classList.toggle("hidden", message === "");
+    if (message) {
+        apiEndpointInput.setAttribute("aria-invalid", "true");
+    } else {
+        apiEndpointInput.removeAttribute("aria-invalid");
+    }
+}
+
+function isValidEndpoint(value: string): boolean {
+    return value === "" || URL.canParse(value);
 }
 
 function getModelOptionButtons(): HTMLButtonElement[] {
@@ -677,16 +728,22 @@ function closeModelDropdown(): void {
     setModelDropdownExpanded(false);
 }
 
-function openModelDropdown(provider: Provider): void {
+/**
+ * Opening the list shows every model with the saved one checked. Typing
+ * narrows it to matches.
+ */
+function openModelDropdown(provider: Provider, filter = false): void {
     if (settingsMode !== SETTINGS_MODE_ADVANCED) {
         return;
     }
 
     isModelDropdownOpen = true;
+    isModelFilterActive = filter;
     renderModelOptions(provider, modelNameInput.value);
 }
 
 function renderModelOptions(provider: Provider, query: string): void {
+    updateDefaultActions();
     if (!modelOptionsContainer || !modelOptionsList || !modelOptionsEmpty) {
         return;
     }
@@ -695,9 +752,13 @@ function renderModelOptions(provider: Provider, query: string): void {
     const options = state?.models || resolveFallbackModels(provider, query);
     const trimmedQuery = query.trim();
     const normalizedQuery = trimmedQuery.toLowerCase();
-    const filteredOptions = normalizedQuery
-        ? options.filter((model) => model.toLowerCase().includes(normalizedQuery))
-        : options;
+    const filteredOptions =
+        normalizedQuery && isModelFilterActive
+            ? options.filter((model) => model.toLowerCase().includes(normalizedQuery))
+            : options;
+    const isListedModel = options.some(
+        (model) => model.toLowerCase() === normalizedQuery,
+    );
 
     modelOptionsList.textContent = "";
     modelOptionsEmpty.textContent = "";
@@ -711,6 +772,10 @@ function renderModelOptions(provider: Provider, query: string): void {
             button.type = "button";
             button.className = "model-option-button";
             button.textContent = model;
+            button.classList.toggle(
+                "is-current",
+                model.toLowerCase() === normalizedQuery,
+            );
             button.setAttribute("role", "option");
             button.setAttribute("aria-selected", "false");
             button.addEventListener("mouseenter", () => {
@@ -739,12 +804,12 @@ function renderModelOptions(provider: Provider, query: string): void {
         }
     }
 
-    if (trimmedQuery) {
+    if (trimmedQuery && !isListedModel) {
         const item = document.createElement("li");
-        item.className = "model-options-item";
+        item.className = "model-options-item is-custom";
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "model-option-button is-custom";
+        button.className = "model-option-button";
         button.textContent = t(
             "optionsModelStatusUseCustomModelName",
             'Use custom model name: "$1"',
@@ -850,7 +915,10 @@ async function refreshModelOptionsForProvider(
     const existingState = providerModelOptionsState[provider];
     if (!forceRefresh && existingState) {
         if (apiTypeSelect.value === provider) {
-            setModelListStatus(existingState.statusText);
+            setModelListStatus(
+                existingState.statusText,
+                existingState.source === "fallback" ? "error" : "info",
+            );
             renderModelOptions(provider, modelNameInput.value);
             if (refreshModelsButton) {
                 updateRefreshModelsButtonState();
@@ -906,7 +974,8 @@ async function refreshModelOptionsForProvider(
             ),
         };
     } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const rawReason = error instanceof Error ? error.message : String(error);
+        const reason = /[.!?。]$/.test(rawReason) ? rawReason : `${rawReason}.`;
         nextState = {
             models: fallbackModels,
             source: "fallback",
@@ -935,7 +1004,15 @@ async function refreshModelOptionsForProvider(
     }
 
     if (apiTypeSelect.value === provider) {
-        setModelListStatus(nextState.statusText);
+        // A malformed endpoint already shows its own error under that field.
+        if (isValidEndpoint(settings.apiEndpoint)) {
+            setModelListStatus(
+                nextState.statusText,
+                nextState.source === "fallback" ? "error" : "info",
+            );
+        } else {
+            setModelListStatus("");
+        }
         renderModelOptions(provider, modelNameInput.value);
         if (refreshModelsButton) {
             updateRefreshModelsButtonState();
@@ -948,12 +1025,10 @@ function invalidateModelOptionsForProvider(provider: Provider): void {
 }
 
 function updateProviderDocsLink(provider: string): void {
-    if (!providerKeyDocsLink) {
-        return;
-    }
-
     const anchor = PROVIDER_DOC_ANCHORS[provider as Provider] || "general-setup";
-    providerKeyDocsLink.href = `${getDocsUrl("/providers")}#${anchor}`;
+    for (const link of providerKeyDocsLinks) {
+        link.href = `${getDocsUrl("/providers")}#${anchor}`;
+    }
 }
 
 function syncCloudflareAccountIdInputs(): void {
@@ -975,6 +1050,8 @@ function updateProviderUI(provider: string): void {
     const isOllama = safeProvider === "ollama";
     const isBasicMode = settingsMode === SETTINGS_MODE_BASIC;
 
+    reasoningQwenNote.classList.toggle("hidden", safeProvider !== "qwen");
+
     if (modelNameContainer) {
         modelNameContainer.classList.toggle("hidden", isBasicMode);
     }
@@ -986,10 +1063,6 @@ function updateProviderUI(provider: string): void {
     for (const input of cloudflareAccountIdInputs) {
         input.closest(".row")?.classList.toggle("hidden", safeProvider !== "cloudflare");
     }
-    fillDefaultEndpointButton.classList.toggle(
-        "hidden",
-        !PROVIDER_DEFAULTS[safeProvider].apiEndpoint,
-    );
 
     if (ollamaModelNote) {
         ollamaModelNote.classList.toggle("hidden", !isOllama || isBasicMode);
@@ -1010,6 +1083,19 @@ function updateProviderUI(provider: string): void {
 
     void refreshModelOptionsForProvider(safeProvider, false);
     updateRefreshModelsButtonState();
+}
+
+// "Use default" has nothing to offer while the field already holds the default, or the provider has none.
+function updateDefaultActions(): void {
+    const defaults = resolveProviderDefaults(apiTypeSelect.value);
+    fillDefaultEndpointButton?.classList.toggle(
+        "hidden",
+        !defaults.apiEndpoint || apiEndpointInput.value.trim() === defaults.apiEndpoint,
+    );
+    fillDefaultModelButton?.classList.toggle(
+        "hidden",
+        modelNameInput.value.trim() === defaults.modelName,
+    );
 }
 
 function updateRefreshModelsButtonState(): void {
@@ -1147,8 +1233,8 @@ async function loadSettings(): Promise<void> {
             });
         }
 
-        if (advancedModeToggle) {
-            advancedModeToggle.checked = settingsMode === SETTINGS_MODE_ADVANCED;
+        for (const input of settingsModeInputs) {
+            input.checked = input.value === settingsMode;
         }
 
         populateBasicLanguageDropdown();
@@ -1275,6 +1361,7 @@ function applyProviderToForm(provider: string): void {
     apiKeyInput.value = settings.apiKey || "";
     apiEndpointInput.value = settings.apiEndpoint || "";
     syncCloudflareAccountIdInputs();
+    setEndpointError("");
     modelNameInput.value = normalizedModelName || settings.modelName || "";
     reasoningOverrideInput.checked = settings.reasoningOverride === true;
     reasoningLevelSelect.value = settings.reasoningLevel || "low";
@@ -1307,6 +1394,7 @@ function applyBasicSettingsToUI(provider: string): void {
 }
 
 function autoSaveSetting(): void {
+    updateDefaultActions();
     if (debounceTimer) {
         clearTimeout(debounceTimer);
     }
@@ -1335,12 +1423,16 @@ async function saveSetting(): Promise<void> {
         const translationInstructions =
             buildBasicTranslationInstructions(targetLanguageLabel);
 
+        // Basic mode translates with the provider defaults at request time, so
+        // the stored model and endpoint stay as Advanced mode left them.
+        const existing = providerSettings[provider] ?? defaults;
         providerSettings[provider] = {
-            ...providerSettings[provider],
+            ...existing,
             apiKey,
             // Cloudflare has no default endpoint; keep the account-specific one.
-            apiEndpoint: defaults.apiEndpoint || apiEndpointInput.value.trim(),
-            modelName: defaults.modelName,
+            apiEndpoint: defaults.apiEndpoint
+                ? existing.apiEndpoint
+                : apiEndpointInput.value.trim(),
             translationInstructions,
         };
 
@@ -1398,21 +1490,14 @@ async function saveSetting(): Promise<void> {
         `options.ts: Saving for provider = ${currentProvider}: apiKey =***, apiEndpoint = ${apiEndpoint}, modelName = ${modelName}, targetLang = ${advancedTargetLanguage}`,
     );
 
-    if (apiEndpoint) {
-        try {
-            new URL(apiEndpoint);
-        } catch (_) {
-            console.warn("options.ts: Invalid API Endpoint URL format.");
-            displayStatus(
-                t(
-                    "optionsStatusInvalidEndpointFormat",
-                    "Invalid endpoint URL format.",
-                ),
-                true,
-            );
-            return;
-        }
+    if (!isValidEndpoint(apiEndpoint)) {
+        console.warn("options.ts: Invalid API Endpoint URL format.");
+        setEndpointError(
+            t("optionsStatusInvalidEndpointFormat", "Invalid endpoint URL format."),
+        );
+        return;
     }
+    setEndpointError("");
 
     if (!providerSettings[currentProvider]) {
         providerSettings[currentProvider] = resolveProviderDefaults(currentProvider);
@@ -1462,8 +1547,8 @@ async function saveSetting(): Promise<void> {
 
 let statusTimeout: ReturnType<typeof setTimeout> | null = null;
 function displayStatus(message: string, isError = false): void {
-    statusMessage.textContent = message;
-    statusMessage.classList.toggle("status-toast-error", isError);
+    statusMessageText.textContent = message;
+    statusMessage.classList.toggle("is-error", isError);
     statusMessage.classList.add("is-visible");
 
     if (statusTimeout) {
@@ -1495,11 +1580,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     populateAdvancedLanguageDropdown();
     loadSettings();
 
-    if (advancedModeToggle) {
-        advancedModeToggle.addEventListener("change", () => {
-            settingsMode = advancedModeToggle.checked
-                ? SETTINGS_MODE_ADVANCED
-                : SETTINGS_MODE_BASIC;
+    for (const modeInput of settingsModeInputs) {
+        modeInput.addEventListener("change", () => {
+            if (!modeInput.checked) {
+                return;
+            }
+            settingsMode =
+                modeInput.value === SETTINGS_MODE_ADVANCED
+                    ? SETTINGS_MODE_ADVANCED
+                    : SETTINGS_MODE_BASIC;
+
+            // Carry the target language over from the mode being left.
+            if (settingsMode === SETTINGS_MODE_ADVANCED) {
+                advancedTargetLanguage = applyTargetLanguageToControls(
+                    basicTargetLanguage,
+                    advancedTargetLanguageSelect,
+                    advancedTargetLanguageCustomInput,
+                    advancedTargetLanguageCustomContainer,
+                    ADVANCED_TARGET_LANGUAGE_DEFAULT,
+                );
+            } else {
+                basicTargetLanguage = advancedTargetLanguage;
+            }
 
             const activeProvider = apiTypeSelect.value;
 
@@ -1516,6 +1618,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             setStorage({
                 [STORAGE_KEYS.SETTINGS_MODE]: settingsMode,
                 [STORAGE_KEYS.BASIC_TARGET_LANGUAGE]: basicTargetLanguage,
+                [STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE]: advancedTargetLanguage,
                 [STORAGE_KEYS.SHOW_TRANSLATE_BUTTON_ON_SELECTION]:
                     showTranslateButtonOnSelectionInput?.checked ?? true,
                 [STORAGE_KEYS.KEEP_SELECTION_POPUP_OPEN]:
@@ -1761,6 +1864,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         apiEndpointInput.addEventListener("input", () => {
             syncCloudflareAccountIdInputs();
             autoSaveSetting();
+            if (isValidEndpoint(apiEndpointInput.value.trim())) {
+                setEndpointError("");
+            }
             if (settingsMode === SETTINGS_MODE_ADVANCED) {
                 const provider = apiTypeSelect.value as Provider;
                 invalidateModelOptionsForProvider(provider);
@@ -1845,7 +1951,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         modelNameInput.addEventListener("input", () => {
             autoSaveSetting();
             const provider = apiTypeSelect.value as Provider;
-            openModelDropdown(provider);
+            openModelDropdown(provider, true);
         });
         modelNameInput.addEventListener("focus", () => {
             const provider = apiTypeSelect.value as Provider;
@@ -1865,7 +1971,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (event.key === "ArrowDown") {
                 event.preventDefault();
-                openModelDropdown(provider);
+                openModelDropdown(provider, isModelDropdownOpen && isModelFilterActive);
                 setActiveModelOption(
                     activeModelOptionIndex < 0 ? 0 : activeModelOptionIndex + 1,
                 );
@@ -1874,7 +1980,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (event.key === "ArrowUp") {
                 event.preventDefault();
-                openModelDropdown(provider);
+                openModelDropdown(provider, isModelDropdownOpen && isModelFilterActive);
                 const dropdownButtons = getModelOptionButtons();
                 setActiveModelOption(
                     activeModelOptionIndex < 0
@@ -1916,6 +2022,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (defaults.apiEndpoint) {
                 apiEndpointInput.value = defaults.apiEndpoint;
+                setEndpointError("");
                 console.log(
                     `options.ts: Filled endpoint with default for ${selectedApiType}: ${defaults.apiEndpoint}`,
                 );

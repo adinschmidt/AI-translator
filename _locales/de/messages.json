@@ -6,7 +6,7 @@
         "message": "Übersetze Text und Seiten mit anpassbaren KI-Modellen."
     },
     "actionDefaultTitle": {
-        "message": "AI Translator Einstellungen"
+        "message": "AI-Translator-Einstellungen"
     },
     "contextMenuTranslateSelectedText": {
         "message": "Ausgewählten Text übersetzen"
@@ -24,10 +24,10 @@
         "message": "Übersetzungsfehler: API-Schlüssel oder Endpoint nicht gesetzt. Bitte in den Erweiterungseinstellungen konfigurieren."
     },
     "contentTranslating": {
-        "message": "Übersetzen..."
+        "message": "Übersetzen…"
     },
     "contentTranslatingPage": {
-        "message": "Seite wird übersetzt..."
+        "message": "Seite wird übersetzt…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "Auswahl übersetzen"
@@ -48,13 +48,13 @@
         "message": "Übersetzung vom Benutzer gestoppt."
     },
     "contentPreparing": {
-        "message": "Vorbereitung..."
+        "message": "Vorbereitung…"
     },
     "contentNoTranslatableContentFound": {
         "message": "Kein übersetzbarer Inhalt gefunden"
     },
     "contentTranslatingChunksCount": {
-        "message": "$1 Chunks werden übersetzt..."
+        "message": "$1 Chunks werden übersetzt…"
     },
     "contentProgressTranslatedChunks": {
         "message": "$1/$2 Blöcke übersetzt"
@@ -87,22 +87,31 @@
         "message": "Keine Übersetzung erhalten"
     },
     "contentTranslatingElementsCount": {
-        "message": "$1-Elemente werden übersetzt..."
+        "message": "$1-Elemente werden übersetzt…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "Elemente übersetzen... $1/$2 ($3%)$4"
+        "message": "Elemente übersetzen… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "Laden..."
+        "message": "Laden…"
     },
     "contentDebugDetails": {
         "message": "Debug-Details"
     },
     "optionsPageTitle": {
-        "message": "AI Translator Einstellungen"
+        "message": "AI-Translator-Einstellungen"
     },
     "optionsHeading": {
-        "message": "AI Translator Einstellungen"
+        "message": "AI-Translator-Einstellungen"
+    },
+    "optionsModeLabel": {
+        "message": "Einstellungsmodus"
+    },
+    "optionsModeBasic": {
+        "message": "Basis"
+    },
+    "optionsModeAdvanced": {
+        "message": "Erweitert"
     },
     "optionsSectionConnection": {
         "message": "Verbindung"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "UI-Sprache"
     },
-    "optionsUiLanguageHelp": {
-        "message": "Die Standardeinstellung richtet sich nach deiner Browsersprache."
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "Standard (Browsersprache)"
     },
@@ -143,15 +149,6 @@
     "optionsThemeSystem": {
         "message": "System"
     },
-    "optionsThemeSystemHint": {
-        "message": "System folgt dem Farbschema deines Browsers oder Betriebssystems."
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "Erweiterter Modus"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "Aktiviere dies, um Endpoints, Modelle und benutzerdefinierte Prompts zu bearbeiten."
-    },
     "optionsProviderLabel": {
         "message": "Anbieter"
     },
@@ -165,7 +162,7 @@
         "message": "API-Schlüssel eingeben"
     },
     "optionsApiKeyHelp": {
-        "message": "Dein Schlüssel wird im Speicher der Erweiterung abgelegt. Wenn die Browser-Synchronisierung aktiv ist, wird er auch mit deinen anderen angemeldeten Geräten synchronisiert."
+        "message": "Ihr Schlüssel wird im Speicher der Erweiterung abgelegt. Wenn die Browser-Synchronisierung aktiv ist, wird er auch mit Ihren anderen angemeldeten Geräten synchronisiert."
     },
     "optionsTargetLanguageLabel": {
         "message": "Zielsprache"
@@ -176,11 +173,8 @@
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "z. B. Klingonisch, Latein oder pt-BR"
     },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "Sprachnamen werden in dieser Sprache angezeigt. Wähle <strong>Benutzerdefiniert…</strong>, um deine eigene einzugeben."
-    },
     "optionsAdvancedProviderHelp": {
-        "message": "Wähle das Format, das dein Endpunkt erwartet."
+        "message": "Wählen Sie das Format, das Ihr Endpunkt erwartet."
     },
     "optionsHowToGetKey": {
         "message": "So erhalten Sie einen Schlüssel"
@@ -196,9 +190,6 @@
     },
     "optionsFillDefaultButton": {
         "message": "Standard einfügen"
-    },
-    "optionsModelFilterHelp": {
-        "message": "Geben Sie ein, um Modelle zu filtern. Wenn Ihr Modell nicht aufgeführt ist, geben Sie weiter ein, um einen benutzerdefinierten Modellnamen zu verwenden."
     },
     "optionsOllamaNoteHtml": {
         "message": "<strong>Hinweis:</strong> Ollama muss möglicherweise mit <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> gestartet werden, um Anfragen von Chrome-Erweiterungen zuzulassen."
@@ -216,16 +207,13 @@
         "message": "z. B. https://api.openai.com/v1/chat/completions"
     },
     "optionsAdvancedTargetLanguageHelpHtml": {
-        "message": "Die Sprache, in die Text übersetzt werden soll. Wähle <strong>Benutzerdefiniert…</strong>, um deine eigene einzugeben."
+        "message": "Die Sprache, in die Text übersetzt werden soll. Wählen Sie <strong>Benutzerdefiniert…</strong>, um eine eigene einzugeben."
     },
     "optionsExtraInstructionsLabel": {
         "message": "Zusätzliche Anweisungen (optional)"
     },
     "optionsExtraInstructionsPlaceholder": {
         "message": "Verwenden Sie beispielsweise einen formellen Ton und bewahren Sie technische Begriffe"
-    },
-    "optionsExtraInstructionsHelp": {
-        "message": "Zusätzliche Anweisungen für den KI-Übersetzer (Ton, Stil, Terminologiepräferenzen)."
     },
     "optionsShowTranslateButtonLabel": {
         "message": "Übersetzen-Schaltfläche bei Auswahl anzeigen"
@@ -237,7 +225,7 @@
         "message": "Fenster für Auswahlübersetzung geöffnet halten"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "Fügt eine X-Schaltfläche zum Schließen hinzu und verhindert, dass das Auswahlübersetzungsfenster geschlossen wird, wenn auf eine andere Stelle auf der Seite geklickt wird."
+        "message": "Übersetzungsfenster bleiben geöffnet, bis Sie sie schließen. So können Sie mehrere auf der Seite behalten."
     },
     "optionsDebugModeLabel": {
         "message": "Debug-Modus aktivieren"
@@ -249,10 +237,10 @@
         "message": "Sensible Daten schwärzen"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "Entfernt automatisch Telefonnummern, Sozialversicherungsnummern, E-Mail-Adressen und andere sensible Daten, bevor Text an Übersetzungs-APIs gesendet wird. Warnung: Es ist nicht garantiert, dass alle sensiblen Informationen erkannt werden."
+        "message": "Entfernt automatisch Telefonnummern, Sozialversicherungsnummern, E‑Mail-Adressen und andere sensible Daten, bevor Text an Übersetzungs-APIs gesendet wird."
     },
-    "optionsFooterCreditPrefix": {
-        "message": "Icon erstellt von Pixel Perfect aus"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "Es ist nicht garantiert, dass alle sensiblen Informationen erkannt werden."
     },
     "optionsCustomOptionLabel": {
         "message": "Benutzerdefiniert…"
@@ -315,10 +303,10 @@
         "message": "Der Modellabruf ist für $1 nicht konfiguriert."
     },
     "optionsModelStatusLoadingModels": {
-        "message": "Modelle werden geladen..."
+        "message": "Modelle werden geladen…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "$1 Modell(e) von $2 geladen."
+        "message": "$1 Modelle von $2 verfügbar."
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 Integrierte Vorschläge werden angezeigt."
@@ -339,7 +327,10 @@
         "message": "Denkaufwand anpassen"
     },
     "optionsReasoningHelp": {
-        "message": "Ausgeschaltet gelten kostensparende Übersetzungsvorgaben für empfohlene Modelle, sonst die Anbietervorgaben. Nicht unterstützte Stufen können ignoriert oder abgelehnt werden. Qwen Flash schaltet mit None das Denken aus und mit anderen Stufen ein."
+        "message": "Ausgeschaltet gelten kostensparende Übersetzungsvorgaben für empfohlene Modelle, sonst die Anbietervorgaben. Nicht unterstützte Stufen können ignoriert oder abgelehnt werden."
+    },
+    "optionsReasoningQwenNote": {
+        "message": "Qwen Flash schaltet mit None das Denken aus und mit anderen Stufen ein."
     },
     "optionsReasoningLevel": {
         "message": "Denkaufwand"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "Sehr hoch"
     }
-
 }

@@ -22,6 +22,7 @@ import {
 } from "../shared/messaging";
 import {
     ensureI18nReady,
+    getActiveUIDirection,
     getActiveUILocale,
     getI18nMessageOrFallback,
     initializeI18nFromStorage,
@@ -88,6 +89,8 @@ if ((window as any).hasRun) {
         "IFRAME",
         "OBJECT",
         "EMBED",
+        // Line breaks and indentation carry meaning here, and units are sent with whitespace collapsed.
+        "PRE",
     ]);
 
     const INTERACTIVE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "OPTION", "BUTTON"]);
@@ -1473,6 +1476,8 @@ if ((window as any).hasRun) {
     let systemThemeMediaQuery: MediaQueryList | null = null;
     let selectionTranslateButton: HTMLButtonElement | null = null;
     let selectionTranslateInProgress = false;
+    // Text of the selection whose popup was last opened from the button.
+    let translatedSelectionText: string | null = null;
     let selectionListenerCleanup: (() => void) | null = null;
     let currentDetectedLanguage: string | null = null;
     let currentDetectedLanguageName: string | null = null;
@@ -1516,27 +1521,66 @@ if ((window as any).hasRun) {
         return theme;
     }
 
+    /** Applies the theme and the interface language's direction to a UI root. */
     function applyThemeClass(element: HTMLElement): void {
         element.classList.toggle(
             "ai-translator-theme-dark",
             resolveUITheme(uiTheme) === UI_THEME_DARK,
         );
+        element.dir = getActiveUIDirection();
     }
 
     // Stroke icons on a 16x16 grid, styled by .ai-translator-icon in styles.css.
     const ICON_PATHS = {
+        alert: "M8 2.5l6 10.5H2L8 2.5zM8 6.75v2.75M8 11.4v.1",
+        arrow: "M3 8h10M9.5 4.5L13 8l-3.5 3.5",
         check: "M3.5 8.5l3 3 6-7",
         close: "M4 4l8 8M12 4l-8 8",
         stop: "M5 5h6v6H5z",
     } as const;
 
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    // The product mark on a 32x32 grid: the Han character for "writing" on a
+    // tile. The in-page UI draws it at 16 to 20px, where a second letter would blur.
+    const MARK_SHAPES = [
+        ["rect", "tile", { width: "32", height: "32", rx: "8" }],
+        [
+            "path",
+            "glyph",
+            {
+                d: "M16 5.5v3.5M6.5 9.5h19M10.5 10.5c1.6 7 5.5 11.5 13.5 15.5M21.5 10.5c-1.6 7-5.500 11.5-13.5 15.5",
+            },
+        ],
+    ] as const;
+
+    function createMark(): SVGSVGElement {
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 32 32");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        svg.classList.add("ai-translator-mark");
+        for (const [tag, part, attributes] of MARK_SHAPES) {
+            const shape = document.createElementNS(SVG_NS, tag);
+            shape.setAttribute("class", `ai-translator-mark-${part}`);
+            for (const [name, value] of Object.entries(attributes)) {
+                shape.setAttribute(name, value);
+            }
+            svg.appendChild(shape);
+        }
+        return svg;
+    }
+
     function createIcon(name: keyof typeof ICON_PATHS): SVGSVGElement {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const svg = document.createElementNS(SVG_NS, "svg");
         svg.setAttribute("viewBox", "0 0 16 16");
         svg.setAttribute("aria-hidden", "true");
         svg.setAttribute("focusable", "false");
         svg.classList.add("ai-translator-icon");
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        if (name === "arrow") {
+            svg.classList.add("ai-translator-icon-directional");
+        }
+        const path = document.createElementNS(SVG_NS, "path");
         path.setAttribute("d", ICON_PATHS[name]);
         svg.appendChild(path);
         return svg;
@@ -1597,7 +1641,11 @@ if ((window as any).hasRun) {
 
     let activeFullPageRun: FullPageTranslationRun | null = null;
 
-    const messageListener: MessageListener = (request: unknown, _sender, sendResponse) => {
+    const messageListener: MessageListener = (
+        request: unknown,
+        _sender,
+        sendResponse,
+    ) => {
         console.log("Content Script Received Action:", (request as any).action, request);
 
         const req = request as BackgroundToContentMessage;
@@ -1858,11 +1906,7 @@ if ((window as any).hasRun) {
                 unitCount: units.length,
             });
             port.postMessage(
-                createStartHTMLTranslationPortMessage(
-                    requestId,
-                    units,
-                    targetLanguage,
-                ),
+                createStartHTMLTranslationPortMessage(requestId, units, targetLanguage),
             );
         });
     }
@@ -2001,22 +2045,10 @@ if ((window as any).hasRun) {
             t("contentTranslateSelectionAriaLabel", "Translate selection"),
         );
 
-        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        icon.setAttribute("viewBox", "0 0 24 24");
-
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute(
-            "d",
-            "M12.87 15.07l-2.54-2.51.03-.03a17.52 17.52 0 003.5-6.53H17V4h-7V2H8v2H1v2h11.17A15.65 15.65 0 019 11.35 15.65 15.65 0 017.33 8H5.26A17.52 17.52 0 008.1 12.5L3 17.57 4.42 19 9.5 13.92l3.11 3.1 0.26-1.95zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z",
-        );
-
-        icon.appendChild(path);
-
         const label = document.createElement("span");
         label.textContent = t("contentTranslateButtonLabel", "Translate");
 
-        selectionTranslateButton.appendChild(icon);
-        selectionTranslateButton.appendChild(label);
+        selectionTranslateButton.append(createMark(), label);
 
         selectionTranslateButton.addEventListener("mousedown", (event) => {
             event.preventDefault();
@@ -2033,6 +2065,7 @@ if ((window as any).hasRun) {
             }
 
             selectionTranslateInProgress = true;
+            translatedSelectionText = (window.getSelection()?.toString() || "").trim();
             hideSelectionTranslateButton();
             if (!keepSelectionPopupOpenEnabled) {
                 displayPopup(t("contentTranslating", "Translating..."), false, true);
@@ -2176,6 +2209,14 @@ if ((window as any).hasRun) {
             return;
         }
 
+        // The selection usually survives the click on the button. Offering to
+        // translate it again would put the button underneath its own popup.
+        if (selectedText === translatedSelectionText) {
+            hideSelectionTranslateButton();
+            return;
+        }
+        translatedSelectionText = null;
+
         // Don't offer to translate content from password or other sensitive fields.
         if (selectionOverlapsSensitiveField(selection)) {
             hideSelectionTranslateButton();
@@ -2282,21 +2323,33 @@ if ((window as any).hasRun) {
         }
 
         const margin = 8;
+        const gap = 10;
+        applyThemeClass(selectionTranslateButton);
 
         selectionTranslateButton.style.visibility = "hidden";
         selectionTranslateButton.style.display = "inline-flex";
 
-        const top = window.scrollY + rect.bottom + margin;
+        updateButtonLabel(languageName);
 
-        let left = window.scrollX + rect.left;
+        const top = window.scrollY + rect.bottom + gap;
+
         const buttonWidth = selectionTranslateButton.offsetWidth || 100;
+        // The button hangs under the end of the selected text, clear of where the next line starts.
+        const selectedElement =
+            selection.focusNode instanceof Element
+                ? selection.focusNode
+                : selection.focusNode?.parentElement;
+        const textIsRtl =
+            selectedElement != null &&
+            getComputedStyle(selectedElement).direction === "rtl";
+        let left = textIsRtl
+            ? window.scrollX + rect.left
+            : window.scrollX + rect.right - buttonWidth;
         const maxLeft = window.scrollX + window.innerWidth - buttonWidth - margin;
         left = Math.min(Math.max(left, window.scrollX + margin), maxLeft);
 
         selectionTranslateButton.style.top = `${top}px`;
         selectionTranslateButton.style.left = `${left}px`;
-
-        updateButtonLabel(languageName);
 
         selectionTranslateButton.style.visibility = "visible";
     }
@@ -2522,11 +2575,10 @@ if ((window as any).hasRun) {
             errorCount > 0
                 ? t("contentProgressErrorSuffix", " ($1 errors)", String(errorCount))
                 : "";
-        return `${t(
-            "contentProgressTranslatedChunks",
-            "Translated $1 of $2 sections",
-            [String(translatedChunks), String(totalChunks)],
-        )}${errorSuffix}`;
+        return `${t("contentProgressTranslatedChunks", "Translated $1 of $2 sections", [
+            String(translatedChunks),
+            String(totalChunks),
+        ])}${errorSuffix}`;
     }
 
     async function translatePageV3(): Promise<void> {
@@ -2589,12 +2641,7 @@ if ((window as any).hasRun) {
             if (!isRunActive()) {
                 return false;
             }
-            return applyRegionTranslation(
-                parentElement,
-                runId,
-                regionId,
-                translatedHtml,
-            );
+            return applyRegionTranslation(parentElement, runId, regionId, translatedHtml);
         };
 
         const updateChunkProgress = (progress: PageTranslationProgress) => {
@@ -2644,11 +2691,7 @@ if ((window as any).hasRun) {
 
             receivedResults += results.length;
 
-            const progress = run.handleResults(
-                results,
-                batchInfo,
-                applyRegionForRun,
-            );
+            const progress = run.handleResults(results, batchInfo, applyRegionForRun);
             updateChunkProgress(progress);
         };
 
@@ -2667,22 +2710,29 @@ if ((window as any).hasRun) {
             }
 
             const summaryMessage =
-                summary.errorCount > 0
-                    ? t(
-                          "contentSummaryDoneWithErrors",
-                          "Done. $1 sections translated, $2 errors",
-                          [String(summary.successCount), String(summary.errorCount)],
-                      )
-                    : t(
-                          "contentSummaryDone",
-                          "Done. $1 sections translated",
-                          String(summary.successCount),
-                      );
+                summary.errorCount > 0 && summary.successCount === 0
+                    ? t("contentTranslationFailed", "Translation failed")
+                    : summary.errorCount > 0
+                      ? t(
+                            "contentSummaryDoneWithErrors",
+                            "Done. $1 sections translated, $2 errors",
+                            [String(summary.successCount), String(summary.errorCount)],
+                        )
+                      : t(
+                            "contentSummaryDone",
+                            "Done. $1 sections translated",
+                            String(summary.successCount),
+                        );
             const summaryState = summary.errorCount > 0 ? "error" : "done";
-            displayLoadingIndicatorState(summaryMessage, summaryState, {
-                current: summary.translatedChunks,
-                total: summary.totalChunks,
-            });
+            displayLoadingIndicatorState(
+                summaryMessage,
+                summaryState,
+                {
+                    current: summary.translatedChunks,
+                    total: summary.totalChunks,
+                },
+                summary.firstError ? stripErrorPrefix(summary.firstError) : null,
+            );
 
             isTranslated = true;
             if (activeFullPageRun?.runId === runId) {
@@ -2713,9 +2763,7 @@ if ((window as any).hasRun) {
                     // markers, rendered the stopped indicator, and cleared
                     // activeFullPageRun. Don't render a second indicator (which
                     // would also schedule a competing removal timer).
-                    console.log(
-                        "translatePageV3 cancelled (handled by stopTranslation)",
-                    );
+                    console.log("translatePageV3 cancelled (handled by stopTranslation)");
                     return;
                 }
                 console.log("translatePageV3 cancelled");
@@ -2770,9 +2818,7 @@ if ((window as any).hasRun) {
             }
             try {
                 run.htmlTranslationPort?.postMessage(
-                    createCancelHTMLTranslationPortMessage(
-                        run.htmlTranslationRequestId,
-                    ),
+                    createCancelHTMLTranslationPortMessage(run.htmlTranslationRequestId),
                 );
             } catch (error) {
                 console.warn("Failed to send HTML translation cancel:", error);
@@ -2807,30 +2853,55 @@ if ((window as any).hasRun) {
         total: number;
     }
 
+    /**
+     * Shows the page-translation toast. Progress updates during a run reuse the
+     * same element so the spinner keeps turning and the bar can animate.
+     */
     function displayLoadingIndicatorState(
         message: string,
         state: LoadingIndicatorState = "translating",
         progress: LoadingProgress | null = null,
+        detail: string | null = null,
     ): void {
+        const isRunning = state === "preparing" || state === "translating";
+        const ratio =
+            progress && progress.total > 0
+                ? Math.max(0, Math.min(1, progress.current / progress.total))
+                : null;
+
+        const existing = loadingIndicator;
+        if (existing?.isConnected && isRunning && existing.dataset.running === "true") {
+            existing.className = `ai-translator-ui is-${state}`;
+            applyThemeClass(existing);
+            const text = existing.querySelector(".ai-translator-progress-text");
+            if (text) {
+                text.textContent = message;
+            }
+            const status = existing.querySelector(".ai-translator-progress-status");
+            if (status) {
+                setRunningStatusIcon(status, ratio !== null);
+            }
+            updateProgressTrack(existing, ratio);
+            return;
+        }
+
         removeLoadingIndicator();
 
         const indicator = document.createElement("div");
         indicator.id = "translation-loading-indicator";
         indicator.className = `ai-translator-ui is-${state}`;
+        indicator.dataset.running = String(isRunning);
+        indicator.setAttribute("role", "status");
         applyThemeClass(indicator);
-
-        const isRunning = state === "preparing" || state === "translating";
 
         const status = document.createElement("span");
         status.className = "ai-translator-progress-status";
         if (isRunning) {
-            const spinner = document.createElement("span");
-            spinner.className = "ai-translator-spinner";
-            status.appendChild(spinner);
+            setRunningStatusIcon(status, ratio !== null);
         } else {
             status.appendChild(
                 createIcon(
-                    state === "done" ? "check" : state === "stopped" ? "stop" : "close",
+                    state === "done" ? "check" : state === "stopped" ? "stop" : "alert",
                 ),
             );
         }
@@ -2838,6 +2909,14 @@ if ((window as any).hasRun) {
         const text = document.createElement("span");
         text.className = "ai-translator-progress-text";
         text.textContent = message;
+        if (detail) {
+            const detailLine = document.createElement("span");
+            detailLine.className = "ai-translator-progress-detail";
+            detailLine.dir = "auto";
+            detailLine.textContent = detail;
+            wrapUrls(detailLine);
+            text.appendChild(detailLine);
+        }
 
         const action = document.createElement("button");
         action.type = "button";
@@ -2846,7 +2925,7 @@ if ((window as any).hasRun) {
             action.textContent = t("contentStopButton", "Stop");
             action.addEventListener("click", stopTranslation);
         } else {
-            action.className = "ai-translator-dismiss-button";
+            action.className = "ai-translator-icon-button ai-translator-dismiss-button";
             action.setAttribute("aria-label", t("contentClose", "Close"));
             action.appendChild(createIcon("close"));
             action.addEventListener("click", removeLoadingIndicator);
@@ -2854,16 +2933,56 @@ if ((window as any).hasRun) {
 
         indicator.append(status, text, action);
 
-        if (progress && progress.total > 0) {
+        if (isRunning) {
+            const track = document.createElement("span");
+            track.className = "ai-translator-progress-track";
+            track.setAttribute("role", "progressbar");
+            track.setAttribute("aria-valuemin", "0");
+            track.setAttribute("aria-valuemax", "100");
             const bar = document.createElement("span");
             bar.className = "ai-translator-progress-bar";
-            const ratio = Math.max(0, Math.min(1, progress.current / progress.total));
-            bar.style.width = `${Math.round(ratio * 100)}%`;
-            indicator.appendChild(bar);
+            track.appendChild(bar);
+            indicator.appendChild(track);
+            updateProgressTrack(indicator, ratio);
         }
 
         loadingIndicator = indicator;
         document.body.appendChild(indicator);
+    }
+
+    /**
+     * The bar already shows progress once a count is known, so the spinner only
+     * appears while there is nothing to measure yet.
+     */
+    function setRunningStatusIcon(status: Element, hasProgress: boolean): void {
+        if (status.getAttribute("data-progress") === String(hasProgress)) {
+            return;
+        }
+        status.setAttribute("data-progress", String(hasProgress));
+        if (hasProgress) {
+            status.replaceChildren(createMark());
+        } else {
+            const spinner = document.createElement("span");
+            spinner.className = "ai-translator-spinner";
+            status.replaceChildren(spinner);
+        }
+    }
+
+    function updateProgressTrack(indicator: HTMLElement, ratio: number | null): void {
+        const track = indicator.querySelector<HTMLElement>(
+            ".ai-translator-progress-track",
+        );
+        const bar = track?.querySelector<HTMLElement>(".ai-translator-progress-bar");
+        if (!track || !bar) {
+            return;
+        }
+        const percent = Math.round((ratio ?? 0) * 100);
+        bar.style.width = `${percent}%`;
+        if (ratio === null) {
+            track.removeAttribute("aria-valuenow");
+        } else {
+            track.setAttribute("aria-valuenow", String(percent));
+        }
     }
 
     function displayLoadingIndicator(
@@ -2908,17 +3027,172 @@ if ((window as any).hasRun) {
         element.appendChild(fragment);
     }
 
-    function createPopupHeader(
-        sourceLanguageName: string,
-        targetLanguageName: string,
-    ): HTMLElement {
+    type PopupTitle =
+        | { kind: "languages"; source: string; target: string }
+        | { kind: "loading" }
+        | { kind: "error"; status: string | null }
+        | { kind: "plain" };
+
+    function resolvePopupTitle(
+        sourceLanguageName: string | null,
+        targetLanguageName: string | null,
+    ): PopupTitle {
+        return sourceLanguageName && targetLanguageName
+            ? {
+                  kind: "languages",
+                  source: sourceLanguageName,
+                  target: targetLanguageName,
+              }
+            : { kind: "plain" };
+    }
+
+    function createPopupTitle(title: PopupTitle, showSpinner: boolean): HTMLElement {
+        const element = document.createElement("div");
+        element.className = "translation-popup-title";
+
+        // One line that names what the popup holds: the language pair, progress, or a failure.
+        const chip = document.createElement("span");
+        chip.className = "translation-popup-chip";
+        element.appendChild(chip);
+
+        // While text streams in, a spinner stands where the mark will be.
+        let lead: Element = createMark();
+        if (showSpinner) {
+            lead = document.createElement("span");
+            lead.className = "ai-translator-spinner";
+        }
+
+        if (title.kind === "languages") {
+            const target = document.createElement("span");
+            target.className = "translation-popup-target-language";
+            target.textContent = title.target;
+            const source = document.createElement("span");
+            source.textContent = title.source;
+            chip.append(lead, source, createIcon("arrow"), target);
+        } else if (title.kind === "error") {
+            const label = document.createElement("span");
+            label.textContent = t("contentTranslationFailed", "Translation failed");
+            chip.append(createIcon("alert"), label);
+            if (title.status) {
+                // The status code a provider returned, set apart from its message.
+                const meta = document.createElement("span");
+                meta.className = "translation-popup-error-meta";
+                meta.textContent = `HTTP ${title.status}`;
+                element.appendChild(meta);
+            }
+        } else {
+            const label = document.createElement("span");
+            label.textContent =
+                title.kind === "loading"
+                    ? t("contentTranslating", "Translating...")
+                    : t("extensionName", "AI Translator");
+            chip.append(lead, label);
+        }
+
+        return element;
+    }
+
+    /**
+     * Rebuilds a popup: a header that names what it holds, then a scrollable
+     * body filled by `fill`. The loading state has no body.
+     */
+    function renderPopup(
+        popup: HTMLElement,
+        state: PopupVisualState,
+        title: PopupTitle,
+        fill: ((body: HTMLElement) => void) | null,
+    ): void {
+        const scrollTop = popup.querySelector(".translation-popup-body")?.scrollTop ?? 0;
+
+        clearElement(popup);
+        applyThemeClass(popup);
+        setPopupVisualState(popup, state);
+        // The loading state hugs its label. Text gets the width chosen at creation.
+        popup.style.width = fill ? popup.dataset.contentWidth || "" : "";
+
         const header = document.createElement("div");
         header.className = "translation-popup-header";
-        const target = document.createElement("span");
-        target.className = "translation-popup-target-language";
-        target.textContent = targetLanguageName;
-        header.append(`${sourceLanguageName} → `, target);
-        return header;
+        header.append(
+            createPopupTitle(title, state === "loading" || state === "streaming"),
+            createCloseButton(popup),
+        );
+        popup.appendChild(header);
+
+        if (fill) {
+            const body = document.createElement("div");
+            body.className = "translation-popup-body";
+            fill(body);
+            popup.appendChild(body);
+            body.scrollTop = scrollTop;
+            // Fades the last lines while more text sits below the fold.
+            const updateOverflowCue = (): void => {
+                body.classList.toggle(
+                    "has-more-below",
+                    body.scrollHeight - body.scrollTop - body.clientHeight > 4,
+                );
+            };
+            body.addEventListener("scroll", updateOverflowCue, { passive: true });
+            updateOverflowCue();
+        }
+    }
+
+    function createPopupContent(html: string): HTMLElement {
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "translation-popup-content";
+        // The translation's direction follows its own text, not the interface's.
+        contentDiv.dir = "auto";
+        setSanitizedContent(contentDiv, html);
+        return contentDiv;
+    }
+
+    /**
+     * Splits each URL in the element's text into one span per path segment.
+     * CSS keeps a segment whole, so a URL wraps after a slash and not at a hyphen.
+     */
+    function wrapUrls(root: HTMLElement): void {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const textNodes: Text[] = [];
+        while (walker.nextNode()) {
+            textNodes.push(walker.currentNode as Text);
+        }
+        for (const node of textNodes) {
+            const parts = node.data.split(/(https?:\/\/\S+)/);
+            if (parts.length < 2) {
+                continue;
+            }
+            node.replaceWith(
+                ...parts.flatMap((part, index): (string | HTMLElement)[] => {
+                    if (index % 2 === 0) {
+                        return [part];
+                    }
+                    return part.split(/(?<=[^/]\/)(?=[^/])/).map((segment) => {
+                        const span = document.createElement("span");
+                        span.className = "ai-translator-url-segment";
+                        span.textContent = segment;
+                        return span;
+                    });
+                }),
+            );
+        }
+    }
+
+    /** Removes the localized "Translation error:" lead-in; the header already says it. */
+    function stripErrorPrefix(message: string): string {
+        const marker = "\u0000";
+        const [prefix = "", suffix = ""] = t(
+            "contentTranslationErrorPrefix",
+            "Translation error: $1",
+            marker,
+        ).split(marker);
+        if (
+            prefix &&
+            message.startsWith(prefix) &&
+            message.endsWith(suffix) &&
+            message.length > prefix.length + suffix.length
+        ) {
+            return message.slice(prefix.length, message.length - suffix.length);
+        }
+        return message;
     }
 
     function updateStreamingPopup(
@@ -2931,20 +3205,13 @@ if ((window as any).hasRun) {
             return;
         }
 
-        clearElement(popup);
-        applyThemeClass(popup);
-        setPopupVisualState(popup, "streaming");
-
-        // Render the header while streaming so it doesn't jump in when the text finishes.
-        if (detectedLanguageName && targetLanguageName) {
-            popup.appendChild(createPopupHeader(detectedLanguageName, targetLanguageName));
-        }
-
-        const contentDiv = document.createElement("div");
-        contentDiv.className = "translation-popup-content";
-        setSanitizedContent(contentDiv, content || "");
-        popup.appendChild(contentDiv);
-        addCloseButton(popup);
+        // The header is present while streaming so it doesn't jump in at the end.
+        renderPopup(
+            popup,
+            "streaming",
+            resolvePopupTitle(detectedLanguageName, targetLanguageName),
+            (body) => body.appendChild(createPopupContent(content || "")),
+        );
     }
 
     function handleStreamUpdate(message: StreamTranslationUpdateMessage): void {
@@ -3082,7 +3349,7 @@ if ((window as any).hasRun) {
     }
 
     function positionPopupToAvoidOverlap(popup: HTMLElement): void {
-        if (!keepSelectionPopupOpenEnabled) {
+        if (!keepSelectionPopupOpenEnabled || popup.classList.contains("is-above")) {
             return;
         }
 
@@ -3091,7 +3358,9 @@ if ((window as any).hasRun) {
             return;
         }
 
-        const popupWidth = popup.offsetWidth || parseFloat(popup.style.width) || 350;
+        // The loading state is narrower than the text that replaces it.
+        const popupWidth =
+            parseFloat(popup.dataset.contentWidth || "") || popup.offsetWidth || 320;
         const popupHeight = popup.offsetHeight || 120;
         const margin = 12;
         const viewportLeft = window.scrollX + margin;
@@ -3165,41 +3434,47 @@ if ((window as any).hasRun) {
         targetLanguageName: string | null,
         debugInfo: string | null,
     ): void {
-        applyThemeClass(popup);
-        setPopupVisualState(popup, isError ? "error" : "default");
-        clearElement(popup);
+        const hasContent = typeof content === "string" && content.trim() !== "";
+        const visibleMessage = isError
+            ? hasContent
+                ? stripErrorPrefix(content)
+                : t("contentUnknownError", "Unknown error")
+            : hasContent
+              ? content
+              : "";
 
-        if (!isError && detectedLanguageName && targetLanguageName) {
-            popup.appendChild(createPopupHeader(detectedLanguageName, targetLanguageName));
-        }
+        // "(status 401)" moves out of the message and into the header.
+        const status = isError
+            ? /^(.*?)\s*\(status (\d+)\)\s*$/s.exec(visibleMessage)
+            : null;
 
-        const contentDiv = document.createElement("div");
-        contentDiv.className = "translation-popup-content";
-        const visibleMessage =
-            typeof content === "string" && content.trim() !== ""
-                ? content
-                : isError
-                  ? t(
-                        "contentTranslationErrorUnknown",
-                        "Translation error: Unknown error",
-                    )
-                  : "";
-        const sanitized = (window as any).DOMPurify?.sanitize(visibleMessage) ?? "";
-        const fragment = htmlToFragment(sanitized);
-        contentDiv.appendChild(fragment);
-        popup.appendChild(contentDiv);
+        renderPopup(
+            popup,
+            isError ? "error" : "default",
+            isError
+                ? { kind: "error", status: status?.[2] ?? null }
+                : resolvePopupTitle(detectedLanguageName, targetLanguageName),
+            (body) => {
+                const content = createPopupContent(status?.[1] ?? visibleMessage);
+                if (isError) {
+                    wrapUrls(content);
+                }
+                body.appendChild(content);
 
-        if (isError && debugModeEnabled && debugInfo) {
-            const debugHeading = document.createElement("div");
-            debugHeading.textContent = t("contentDebugDetails", "Debug details");
-            debugHeading.className = "translation-popup-debug-heading";
-            popup.appendChild(debugHeading);
+                if (isError && debugModeEnabled && debugInfo) {
+                    const debugHeading = document.createElement("div");
+                    debugHeading.textContent = t("contentDebugDetails", "Debug details");
+                    debugHeading.className = "translation-popup-debug-heading";
 
-            const debugDetailsEl = document.createElement("pre");
-            debugDetailsEl.textContent = debugInfo;
-            debugDetailsEl.className = "translation-popup-debug-details";
-            popup.appendChild(debugDetailsEl);
-        }
+                    const debugDetailsEl = document.createElement("pre");
+                    debugDetailsEl.textContent = debugInfo;
+                    debugDetailsEl.className = "translation-popup-debug-details";
+                    debugDetailsEl.dir = "ltr";
+
+                    body.append(debugHeading, debugDetailsEl);
+                }
+            },
+        );
     }
 
     function displayPopup(
@@ -3261,7 +3536,6 @@ if ((window as any).hasRun) {
                 targetLanguageName,
                 debugInfo,
             );
-            addCloseButton(existingPopup);
             console.log("Existing popup updated:", existingPopup);
             syncPopupOutsideClickBehavior();
             return;
@@ -3280,36 +3554,60 @@ if ((window as any).hasRun) {
                 removePopup(false);
             }
 
+            const margin = 12;
+            const viewportWidth =
+                document.documentElement.clientWidth || window.innerWidth;
+            // Wide selections would otherwise produce lines too long to read comfortably.
+            const maxWidth = Math.min(520, viewportWidth - margin * 2);
+            // Phones get one full-width size, matching the progress toast.
+            const minWidth = viewportWidth <= 480 ? maxWidth : Math.min(320, maxWidth);
+            let contentWidth = minWidth;
+            // Room for the popup on the side of the selection it opens on.
+            let spaceBelow = window.innerHeight;
+            let placeAbove = false;
             let top = 0;
             let left = 0;
-            let popupWidth = 350;
-            const minWidth = 350;
-            // Wide selections would otherwise produce lines too long to read comfortably.
-            const maxWidth = Math.min(window.innerWidth * 0.8, 600);
 
             const selection = window.getSelection();
             if (selection && selection.rangeCount > 0) {
                 const range = selection.getRangeAt(0);
                 const rect = range.getBoundingClientRect();
+                contentWidth = Math.min(maxWidth, Math.max(contentWidth, rect.width));
                 top = window.scrollY + rect.bottom + 10;
-                left = window.scrollX + rect.left;
-
-                popupWidth = Math.max(minWidth, Math.min(rect.width, maxWidth));
-
-                if (left + popupWidth > window.innerWidth) {
-                    left = window.innerWidth - popupWidth - 20;
+                spaceBelow = window.innerHeight - rect.bottom - 10;
+                const spaceAbove = rect.top - 10;
+                if (spaceBelow < 240 && spaceAbove > spaceBelow) {
+                    placeAbove = true;
+                    top = window.scrollY + rect.top - 10;
+                    spaceBelow = spaceAbove;
                 }
+                left =
+                    getActiveUIDirection() === "rtl"
+                        ? rect.right - contentWidth
+                        : rect.left;
             } else {
                 top = window.scrollY + (window.lastMouseY || 0) + 20;
-                left = window.scrollX + (window.lastMouseX || 0);
+                left = window.lastMouseX || 0;
             }
 
-            if (keepSelectionPopupOpenEnabled) {
-                const existingPopupCount = getAllTranslationPopups().length;
-                const cascadeOffset = Math.min(existingPopupCount * 16, 120);
-                top += cascadeOffset;
-                left += cascadeOffset;
-            }
+            const anchorLeft = left;
+            left = Math.max(
+                margin,
+                Math.min(left, viewportWidth - contentWidth - margin),
+            );
+            // The notch stays over the start of the selection when the popup is
+            // pushed sideways to fit the viewport.
+            const caretOffset = Math.max(
+                18,
+                Math.min(
+                    contentWidth - 32,
+                    18 +
+                        (getActiveUIDirection() === "rtl"
+                            ? left - anchorLeft
+                            : anchorLeft - left),
+                ),
+            );
+            left += window.scrollX;
 
             const popupElement = document.createElement("div");
             popupElement.id = keepSelectionPopupOpenEnabled
@@ -3324,9 +3622,18 @@ if ((window as any).hasRun) {
 
             popupElement.style.top = `${top}px`;
             popupElement.style.left = `${left}px`;
-            popupElement.style.width = `${popupWidth}px`;
-            popupElement.style.maxWidth = `${maxWidth}px`;
-            popupElement.style.minWidth = `${minWidth}px`;
+            popupElement.dataset.contentWidth = `${Math.round(contentWidth)}px`;
+            popupElement.classList.toggle("is-above", placeAbove);
+            popupElement.style.setProperty(
+                "--ait-popup-caret",
+                `${Math.round(caretOffset)}px`,
+            );
+            // Keeps the popup inside the viewport when the selection is near the
+            // bottom. 56px covers the header and margin; 120px is the least worth reading.
+            popupElement.style.setProperty(
+                "--ait-popup-space",
+                `${Math.max(120, Math.round(spaceBelow - 56))}px`,
+            );
 
             console.log(
                 "Popup element created and styled (before content):",
@@ -3344,23 +3651,17 @@ if ((window as any).hasRun) {
         }
 
         if (isLoading) {
-            applyThemeClass(existingPopup);
-            setPopupVisualState(existingPopup, "loading");
-            clearElement(existingPopup);
             console.log("Setting loading content.");
-
-            const spinnerContainer = document.createElement("div");
-            spinnerContainer.className = "translation-popup-loading";
-
-            const spinner = document.createElement("div");
-            spinner.className = "translation-popup-spinner";
-
-            const spinnerText = document.createElement("span");
-            spinnerText.textContent = t("contentTranslating", "Translating...");
-
-            spinnerContainer.appendChild(spinner);
-            spinnerContainer.appendChild(spinnerText);
-            existingPopup.appendChild(spinnerContainer);
+            // Placeholder lines at the final width, so the popup doesn't jump when text arrives.
+            renderPopup(existingPopup, "loading", { kind: "loading" }, (body) => {
+                const placeholder = document.createElement("div");
+                placeholder.className = "translation-popup-placeholder";
+                placeholder.append(
+                    document.createElement("span"),
+                    document.createElement("span"),
+                );
+                body.appendChild(placeholder);
+            });
         } else if (isStreaming) {
             updateStreamingPopup(
                 existingPopup,
@@ -3381,7 +3682,6 @@ if ((window as any).hasRun) {
             );
         }
 
-        addCloseButton(existingPopup);
         if (keepSelectionPopupOpenEnabled && (createdPopup || !isStreaming)) {
             positionPopupToAvoidOverlap(existingPopup);
         }
@@ -3389,17 +3689,11 @@ if ((window as any).hasRun) {
         console.log("Popup content set:", existingPopup);
     }
 
-    function addCloseButton(popupElement: HTMLElement): void {
-        const existingButton = popupElement.querySelector(
-            ".translation-popup-close-button",
-        );
-        if (existingButton) {
-            existingButton.remove();
-        }
-
+    function createCloseButton(popupElement: HTMLElement): HTMLButtonElement {
         const closeButton = document.createElement("button");
         closeButton.type = "button";
-        closeButton.className = "translation-popup-close-button";
+        closeButton.className =
+            "ai-translator-icon-button translation-popup-close-button";
         closeButton.setAttribute("aria-label", t("contentClose", "Close"));
         closeButton.appendChild(createIcon("close"));
         closeButton.onclick = (event) => {
@@ -3411,7 +3705,7 @@ if ((window as any).hasRun) {
                 !popupRequestId || popupRequestId === activeStreamRequestId;
             removePopup(shouldResetInProgress, popupElement);
         };
-        popupElement.appendChild(closeButton);
+        return closeButton;
     }
 
     function removePopup(

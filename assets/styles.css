@@ -1,72 +1,144 @@
 /* styles.css - Content script UI styles */
 
-/* Shared tokens for everything the extension draws on a page. Keep in sync with options.css. */
+/*
+ * Everything the extension draws on a page carries .ai-translator-ui. The page's
+ * own CSS still applies to these elements, so each root sets its type and box
+ * properties outright instead of trusting inherited or default values.
+ * Keep the tokens in sync with options.css.
+ */
 .ai-translator-ui {
-    --ait-surface: #ffffff;
-    --ait-field: #f3f3f2;
-    --ait-line: #dcdcd9;
-    --ait-line-strong: #c4c4c0;
-    --ait-ink: #202124;
-    --ait-ink-muted: #5f6368;
-    --ait-accent: #0b7a83;
-    --ait-accent-hover: #09666e;
-    --ait-accent-ink: #ffffff;
-    --ait-danger: #b3261e;
-    --ait-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12);
+    /* Floating layers are neutral, so they sit on any page without bringing a tint. */
+    --ait-surface: rgba(255, 255, 255, 0.96);
+    /* What the surface looks like over a typical page, for fades that must hide text. */
+    --ait-surface-solid: #ffffff;
+    --ait-well: rgba(20, 23, 40, 0.07);
+    --ait-line: rgba(20, 23, 40, 0.16);
+    --ait-ink: #141728;
+    --ait-ink-muted: #5c6170;
+    /* The accent is for the Translate button, progress, links and focus. */
+    --ait-accent: #2b4acb;
+    --ait-accent-fill: #2b4acb;
+    --ait-danger: #c92a2a;
+    --ait-success: #1a7f37;
+    --ait-shadow:
+        0 0 0 1px rgba(20, 23, 40, 0.04), 0 2px 4px rgba(20, 23, 40, 0.1),
+        0 14px 36px rgba(20, 23, 40, 0.18);
     --ait-font:
         system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans",
         "Helvetica Neue", sans-serif;
+    --ait-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
     box-sizing: border-box;
     color-scheme: light;
-    font-family: var(--ait-font);
-    font-style: normal;
-    font-weight: 400;
+    color: var(--ait-ink);
+    font: normal 400 14px/20px var(--ait-font);
+    font-variant: normal;
     letter-spacing: normal;
+    word-spacing: normal;
     text-align: start;
+    text-indent: 0;
+    text-shadow: none;
     text-transform: none;
+    white-space: normal;
     -webkit-font-smoothing: antialiased;
 }
 
 .ai-translator-ui.ai-translator-theme-dark {
-    --ait-surface: #222326;
-    --ait-field: #2c2d31;
-    --ait-line: #36383c;
-    --ait-line-strong: #4a4c51;
-    --ait-ink: #e8e8e6;
-    --ait-ink-muted: #a4a7ab;
-    --ait-accent: #5cc6ce;
-    --ait-accent-hover: #7fd4da;
-    --ait-accent-ink: #0c1f21;
-    --ait-danger: #f2b8b5;
-    --ait-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.45);
+    --ait-surface: rgba(39, 40, 47, 0.97);
+    --ait-surface-solid: #27282f;
+    --ait-well: rgba(255, 255, 255, 0.09);
+    --ait-line: rgba(255, 255, 255, 0.2);
+    --ait-ink: #f1f2f6;
+    --ait-ink-muted: #a4a8b6;
+    --ait-accent: #a3b8ff;
+    /* Fills keep the light theme's indigo so white text stays legible. */
+    --ait-accent-fill: #3f5fe0;
+    --ait-danger: #ff7369;
+    --ait-success: #3fb950;
+    /* The dark ring keeps the edge visible on pages that are dark themselves. */
+    --ait-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4),
+        0 16px 40px rgba(0, 0, 0, 0.6);
 
     color-scheme: dark;
 }
 
+/* Undo page rules written for bare elements and for `*`. */
+.ai-translator-ui *,
+.ai-translator-ui *::before,
+.ai-translator-ui *::after {
+    box-sizing: border-box;
+    line-height: inherit;
+    letter-spacing: inherit;
+    word-spacing: inherit;
+    text-transform: inherit;
+    text-shadow: inherit;
+}
+
+.ai-translator-ui button {
+    appearance: none;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
 .ai-translator-ui .ai-translator-icon {
     display: block;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    max-width: none;
+    height: 16px;
     flex-shrink: 0;
 }
 
 .ai-translator-ui .ai-translator-icon path {
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.8;
+    stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
-.ai-translator-ui .ai-translator-spinner,
-.translation-popup-extension .translation-popup-spinner {
+/* The product mark: a Latin letter and a Han character on a tile. */
+.ai-translator-ui .ai-translator-mark {
     display: block;
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    max-width: none;
+    height: 18px;
     flex-shrink: 0;
-    box-sizing: border-box;
-    border: 2px solid var(--ait-line);
+}
+
+.ai-translator-ui .ai-translator-mark-tile {
+    fill: var(--ait-mark-tile, var(--ait-accent-fill));
+    stroke: none;
+}
+
+.ai-translator-ui .ai-translator-mark-glyph {
+    fill: none;
+    stroke: var(--ait-mark-glyph, #ffffff);
+    stroke-width: 3.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Arrows and other directional glyphs point the other way in RTL. */
+.ai-translator-ui[dir="rtl"] .ai-translator-icon-directional {
+    transform: scaleX(-1);
+}
+
+.ai-translator-ui .ai-translator-spinner {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border: 2px solid color-mix(in srgb, var(--ait-accent) 25%, transparent);
     border-top-color: var(--ait-accent);
     border-radius: 50%;
     animation: ai-translator-spin 0.8s linear infinite;
@@ -85,43 +157,227 @@
     }
 }
 
+/* Icon-only buttons in the popup header and the finished toast. */
+.ai-translator-ui .ai-translator-icon-button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    color: var(--ait-ink-muted);
+}
+
+.ai-translator-ui .ai-translator-icon-button:hover {
+    background: var(--ait-well);
+    color: var(--ait-ink);
+}
+
+.ai-translator-ui .ai-translator-icon-button:focus-visible,
+.ai-translator-ui .ai-translator-stop-button:focus-visible,
+#ai-translator-selection-translate-button:focus-visible {
+    outline: 2px solid var(--ait-accent);
+    outline-offset: 2px;
+}
+
 /* ── Selection popup ── */
 
 .translation-popup-extension {
     position: absolute;
     z-index: 2147483647 !important;
-    display: block;
-    min-width: 150px;
-    max-width: 350px;
-    min-height: 20px;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: calc(100vw - 24px);
     margin: 0;
-    padding: 12px 40px 14px 16px;
+    padding: 0;
     border: 1px solid var(--ait-line);
-    border-radius: 10px;
+    border-radius: 14px;
     background: var(--ait-surface);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     box-shadow: var(--ait-shadow);
-    color: var(--ait-ink);
-    font-size: 15px;
-    line-height: 1.55;
     pointer-events: auto;
     animation: ai-translator-appear 0.12s ease-out;
 }
 
-.translation-popup-extension.popup-state-error {
-    border-color: var(--ait-danger);
-    color: var(--ait-danger);
+.translation-popup-extension .translation-popup-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 26px;
+    margin: 0;
+    padding-block: 9px 0;
+    padding-inline: 16px 9px;
+    color: var(--ait-ink-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 18px;
 }
 
-.translation-popup-extension .translation-popup-header {
-    margin: 0 0 6px;
-    color: var(--ait-ink-muted);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.4;
+.translation-popup-extension .translation-popup-title {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* Names what the popup holds: the language pair, progress, or a failure. */
+.translation-popup-extension .translation-popup-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    min-width: 0;
+}
+
+.translation-popup-extension .translation-popup-chip .ai-translator-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.translation-popup-extension .translation-popup-chip .ai-translator-mark,
+.translation-popup-extension .translation-popup-chip .ai-translator-spinner {
+    width: 16px;
+    height: 16px;
+    margin-inline-end: 2px;
 }
 
 .translation-popup-extension .translation-popup-target-language {
     color: var(--ait-ink);
+    font-weight: 600;
+}
+
+.translation-popup-extension.popup-state-error .translation-popup-chip {
+    color: var(--ait-ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.translation-popup-extension.popup-state-error
+    .translation-popup-chip
+    .ai-translator-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--ait-danger);
+}
+
+/* The status code a provider returned, set apart from its message. */
+.translation-popup-extension .translation-popup-error-meta {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--ait-well);
+    color: var(--ait-ink-muted);
+    font: 500 11px/16px var(--ait-font-mono);
+}
+
+.translation-popup-extension .translation-popup-placeholder {
+    display: grid;
+    gap: 9px;
+    padding-block: 5px;
+}
+
+.translation-popup-extension .translation-popup-placeholder span {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--ait-well);
+}
+
+.translation-popup-extension .translation-popup-placeholder span:last-child {
+    width: 62%;
+}
+
+.translation-popup-extension .translation-popup-body {
+    max-height: min(420px, 60vh, var(--ait-popup-space, 420px));
+    /* Ends on a whole line where round() is supported. */
+    max-height: calc(
+        round(
+                down,
+                min(420px, 60vh, var(--ait-popup-space, 420px)) - 6px,
+                var(--ait-popup-line, 25px)
+            ) +
+            6px
+    );
+    margin: 0;
+    padding-block: 6px 15px;
+    padding-inline: 16px;
+    border-end-start-radius: 13px;
+    border-end-end-radius: 13px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ait-ink) 32%, transparent) transparent;
+}
+
+/* Fades the last lines while more text sits below the fold. */
+.translation-popup-extension .translation-popup-body.has-more-below::after {
+    content: "";
+    position: sticky;
+    inset-block-end: -15px;
+    display: block;
+    height: 24px;
+    margin-block-start: -24px;
+    background: linear-gradient(to bottom, transparent, var(--ait-surface-solid) 85%);
+    pointer-events: none;
+}
+
+.translation-popup-extension .translation-popup-content {
+    margin: 0;
+    color: var(--ait-ink);
+    font-size: 16px;
+    line-height: 25px;
+    overflow-wrap: anywhere;
+}
+
+/* A URL segment moves to the next line whole, and only breaks when it is wider than the line. */
+.ai-translator-url-segment {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.translation-popup-extension.popup-state-error .translation-popup-content {
+    font-size: 14px;
+    line-height: 22px;
+}
+
+.translation-popup-extension.popup-state-error .translation-popup-body {
+    --ait-popup-line: 22px;
+}
+
+.translation-popup-extension
+    .translation-popup-body:has(.translation-popup-content:dir(rtl)) {
+    --ait-popup-line: 28px;
+}
+
+/* Right-to-left scripts read small at Latin sizes. */
+.translation-popup-extension .translation-popup-content:dir(rtl) {
+    font-size: 17px;
+    line-height: 28px;
+}
+
+#translation-loading-indicator[dir="rtl"],
+#ai-translator-selection-translate-button[dir="rtl"] {
+    font-size: 14px;
+}
+
+.translation-popup-extension .translation-popup-content p,
+.translation-popup-extension .translation-popup-content div,
+.translation-popup-extension .translation-popup-content ul,
+.translation-popup-extension .translation-popup-content ol,
+.translation-popup-extension .translation-popup-content blockquote {
+    margin: 0 0 10px;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+}
+
+.translation-popup-extension .translation-popup-content ul,
+.translation-popup-extension .translation-popup-content ol {
+    padding-inline-start: 20px;
 }
 
 .translation-popup-extension .translation-popup-content > :first-child {
@@ -132,144 +388,163 @@
     margin-bottom: 0;
 }
 
-.translation-popup-extension a {
+.translation-popup-extension .translation-popup-content a {
     color: var(--ait-accent);
+    font: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
-.translation-popup-extension .translation-popup-loading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ait-ink-muted);
-    font-size: 13px;
-}
-
 .translation-popup-extension .translation-popup-debug-heading {
-    margin: 12px 0 4px;
-    color: var(--ait-ink);
+    margin: 12px 0 6px;
+    color: var(--ait-ink-muted);
     font-size: 12px;
     font-weight: 600;
+    line-height: 16px;
 }
 
 .translation-popup-extension .translation-popup-debug-details {
-    max-height: 180px;
     margin: 0;
-    padding: 8px;
-    overflow: auto;
-    border-radius: 6px;
-    background: var(--ait-field);
+    /* Block borders, not padding, so scrolled text is clipped at a whole line. */
+    padding: 0 10px;
+    border: solid var(--ait-well);
+    border-width: 8px 0;
+    border-radius: 8px;
+    background: var(--ait-well) padding-box;
     color: var(--ait-ink);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    line-height: 1.4;
+    font: 12px/18px var(--ait-font-mono);
+    text-align: left;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* Scrolls on its own, so the message above stays in view. */
+    max-height: 124px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ait-ink) 32%, transparent) transparent;
 }
 
-.translation-popup-extension .translation-popup-close-button {
+/* A notch on the edge facing the selection ties the popup to the text it translates. */
+.translation-popup-extension::before {
+    content: "";
     position: absolute;
-    top: 8px;
-    right: 8px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ait-ink-muted);
-    cursor: pointer;
+    inset-block-start: -6px;
+    inset-inline-start: var(--ait-popup-caret, 22px);
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--ait-line);
+    border-block-end: 0;
+    border-inline-end: 0;
+    border-start-start-radius: 2px;
+    background: var(--ait-surface-solid);
+    transform: rotate(45deg);
 }
 
-/* ── Buttons shared by the popup and progress toast ── */
-
-.translation-popup-extension .translation-popup-close-button:hover,
-#translation-loading-indicator .ai-translator-dismiss-button:hover {
-    background: var(--ait-field);
-    color: var(--ait-ink);
+.translation-popup-extension[dir="rtl"]::before {
+    transform: rotate(-45deg);
 }
 
-.ai-translator-ui .translation-popup-close-button:focus-visible,
-.ai-translator-ui .ai-translator-dismiss-button:focus-visible,
-.ai-translator-ui .ai-translator-stop-button:focus-visible,
-#ai-translator-selection-translate-button:focus-visible {
-    outline: 2px solid var(--ait-accent);
-    outline-offset: 2px;
+/* Above the selection, when there is no room under it. */
+.translation-popup-extension.is-above {
+    transform: translateY(-100%);
+    animation: none;
+}
+
+.translation-popup-extension.is-above::before {
+    inset-block: auto -6px;
+    transform: rotate(225deg);
+}
+
+.translation-popup-extension.is-above[dir="rtl"]::before {
+    transform: rotate(135deg);
 }
 
 /* ── Selection button ── */
 
 #ai-translator-selection-translate-button {
+    appearance: none;
     position: absolute;
     z-index: 2147483647 !important;
     display: none;
     align-items: center;
-    gap: 6px;
-    height: 28px;
+    gap: 7px;
+    width: auto;
+    min-width: 0;
+    height: 34px;
+    min-height: 0;
     margin: 0;
-    padding: 0 12px 0 10px;
+    padding-block: 0;
+    padding-inline: 8px 14px;
     border: 0;
     border-radius: 999px;
-    background: var(--ait-accent);
-    box-shadow: var(--ait-shadow);
-    color: var(--ait-accent-ink);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1;
+    background: var(--ait-accent-fill);
+    /* The inner hairline keeps the edge visible on dark pages and dark selections. */
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+        0 2px 4px rgba(10, 12, 24, 0.24),
+        0 8px 22px rgba(10, 12, 24, 0.32);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
     animation: ai-translator-appear 0.12s ease-out;
 }
 
+/* On the button the mark drops its tile and shows the white character alone. */
+#ai-translator-selection-translate-button .ai-translator-mark {
+    --ait-mark-tile: transparent;
+}
+
 #ai-translator-selection-translate-button:hover {
-    background: var(--ait-accent-hover);
+    filter: brightness(1.08);
 }
 
 #ai-translator-selection-translate-button:active {
     transform: translateY(1px);
 }
 
-#ai-translator-selection-translate-button svg {
-    width: 14px;
-    height: 14px;
-    fill: currentColor;
-}
-
 /* ── Page translation progress ── */
 
 #translation-loading-indicator {
     position: fixed;
-    bottom: 20px;
-    left: 20px;
+    inset-block-end: 24px;
+    inset-inline-end: 24px;
     z-index: 2147483647;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    min-width: 260px;
-    max-width: min(440px, calc(100vw - 40px));
+    /* One width for every state, so the toast doesn't jump as a run ends. */
+    width: min(360px, calc(100vw - 40px));
     margin: 0;
-    padding: 10px 10px 12px 14px;
-    overflow: hidden;
+    padding-block: 12px;
+    padding-inline: 14px 12px;
     border: 1px solid var(--ait-line);
-    border-radius: 10px;
+    border-radius: 14px;
     background: var(--ait-surface);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     box-shadow: var(--ait-shadow);
-    color: var(--ait-ink);
-    font-size: 13px;
-    line-height: 1.4;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 20px;
+    /* Clips the progress bar to the rounded corners. */
+    overflow: hidden;
+    animation: ai-translator-appear 0.12s ease-out;
 }
 
 #translation-loading-indicator .ai-translator-progress-status {
-    display: flex;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 20px;
     color: var(--ait-ink-muted);
 }
 
 #translation-loading-indicator.is-done .ai-translator-progress-status {
-    color: var(--ait-accent);
+    color: var(--ait-success);
 }
 
 #translation-loading-indicator.is-error .ai-translator-progress-status {
@@ -279,57 +554,100 @@
 #translation-loading-indicator .ai-translator-progress-text {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+#translation-loading-indicator .ai-translator-progress-detail {
+    display: block;
+    /* Runs under the close button, to the toast's full width. */
+    margin-block-start: 6px;
+    margin-inline-end: -36px;
+    color: var(--ait-ink);
+    /* The same size as an error message in the popup. */
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+    /* The reason often ends in a URL the reader needs, so it wraps instead of truncating. */
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+/* With a reason line, the icon and close button line up with the headline. */
+#translation-loading-indicator:has(.ai-translator-progress-detail) {
+    align-items: flex-start;
+}
+
+#translation-loading-indicator:has(.ai-translator-progress-detail)
+    .ai-translator-progress-status {
+    margin-block-start: 0;
+}
+
+#translation-loading-indicator:has(.ai-translator-progress-detail)
+    .ai-translator-icon-button {
+    margin-block-start: -3px;
+}
+
+/* A bar along the bottom edge while a run is in progress. It takes no row, so the toast keeps one height. */
+#translation-loading-indicator .ai-translator-progress-track {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    height: 3px;
+    background: color-mix(in srgb, var(--ait-ink) 14%, transparent);
 }
 
 #translation-loading-indicator .ai-translator-progress-bar {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    background: var(--ait-accent);
+    display: block;
+    height: 100%;
+    background: var(--ait-accent-fill);
+    transition: width 0.3s ease;
 }
 
 #translation-loading-indicator .ai-translator-stop-button {
-    height: 28px;
-    margin: 0;
-    padding: 0 12px;
-    border: 1px solid var(--ait-line-strong);
-    border-radius: 6px;
-    background: transparent;
+    flex-shrink: 0;
+    padding: 3px 11px;
+    border: 1px solid var(--ait-line);
+    border-radius: 999px;
     color: var(--ait-ink);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1;
-    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
 }
 
 #translation-loading-indicator .ai-translator-stop-button:hover {
-    background: var(--ait-field);
+    background: var(--ait-well);
 }
 
-#translation-loading-indicator .ai-translator-dismiss-button {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ait-ink-muted);
-    cursor: pointer;
+@media (max-width: 480px) {
+    #translation-loading-indicator {
+        inset-block-end: 12px;
+        inset-inline: 12px;
+        width: auto;
+    }
+}
+
+@media (pointer: coarse) {
+    #ai-translator-selection-translate-button {
+        height: 40px;
+        padding-inline: 11px 17px;
+        font-size: 14px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .translation-popup-extension,
-    #ai-translator-selection-translate-button {
+    #ai-translator-selection-translate-button,
+    #translation-loading-indicator {
         animation: none;
     }
 
-    .ai-translator-ui .ai-translator-spinner,
-    .translation-popup-extension .translation-popup-spinner {
+    #translation-loading-indicator .ai-translator-progress-bar {
+        transition: none;
+    }
+
+    .ai-translator-ui .ai-translator-spinner {
         animation-duration: 2.4s;
     }
 }

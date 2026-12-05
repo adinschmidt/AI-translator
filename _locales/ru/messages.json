@@ -24,10 +24,10 @@
         "message": "Ошибка перевода: не задан API-ключ или endpoint. Укажите их в настройках расширения."
     },
     "contentTranslating": {
-        "message": "Перевод..."
+        "message": "Перевод…"
     },
     "contentTranslatingPage": {
-        "message": "Перевод страницы..."
+        "message": "Перевод страницы…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "Перевести выделение"
@@ -48,13 +48,13 @@
         "message": "Перевод остановлен пользователем."
     },
     "contentPreparing": {
-        "message": "Подготовка..."
+        "message": "Подготовка…"
     },
     "contentNoTranslatableContentFound": {
         "message": "Переводимого контента не найдено"
     },
     "contentTranslatingChunksCount": {
-        "message": "Перевод фрагментов $1..."
+        "message": "Перевод фрагментов $1…"
     },
     "contentProgressTranslatedChunks": {
         "message": "Переведенные фрагменты $1/$2"
@@ -87,13 +87,13 @@
         "message": "Перевод не получен"
     },
     "contentTranslatingElementsCount": {
-        "message": "Перевод элементов $1..."
+        "message": "Перевод элементов $1…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "Перевод элементов... $1/$2 ($3%)$4"
+        "message": "Перевод элементов… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "Загрузка..."
+        "message": "Загрузка…"
     },
     "contentDebugDetails": {
         "message": "Подробности отладки"
@@ -103,6 +103,15 @@
     },
     "optionsHeading": {
         "message": "Настройки AI Translator"
+    },
+    "optionsModeLabel": {
+        "message": "Режим настроек"
+    },
+    "optionsModeBasic": {
+        "message": "Базовый"
+    },
+    "optionsModeAdvanced": {
+        "message": "Расширенный"
     },
     "optionsSectionConnection": {
         "message": "Подключение"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "Язык пользовательского интерфейса"
     },
-    "optionsUiLanguageHelp": {
-        "message": "По умолчанию используется язык вашего браузера."
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "По умолчанию (язык браузера)"
     },
@@ -142,15 +148,6 @@
     },
     "optionsThemeSystem": {
         "message": "Системная"
-    },
-    "optionsThemeSystemHint": {
-        "message": "Системная тема следует цветовой схеме браузера или ОС."
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "Расширенный режим"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "Включите, чтобы редактировать endpoint, модели и пользовательские промпты."
     },
     "optionsProviderLabel": {
         "message": "Провайдер"
@@ -176,9 +173,6 @@
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "напр., клингонский, латынь или pt-BR"
     },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "Названия языков отображаются на этом языке. Выберите <strong>Custom…</strong>, чтобы ввести свой собственный."
-    },
     "optionsAdvancedProviderHelp": {
         "message": "Выберите формат, который ожидает ваша конечная точка."
     },
@@ -196,9 +190,6 @@
     },
     "optionsFillDefaultButton": {
         "message": "Подставить по умолчанию"
-    },
-    "optionsModelFilterHelp": {
-        "message": "Введите, чтобы отфильтровать модели. Если вашей модели нет в списке, продолжайте вводить текст, чтобы использовать собственное имя модели."
     },
     "optionsOllamaNoteHtml": {
         "message": "<strong>Примечание:</strong> Возможно, потребуется запустить Ollama с помощью <code>OLLAMA_ORIGINS=\"*\" ollama serve</code>, чтобы разрешить запросы от расширений Chrome."
@@ -224,9 +215,6 @@
     "optionsExtraInstructionsPlaceholder": {
         "message": "например, используйте формальный тон, сохраняйте технические термины"
     },
-    "optionsExtraInstructionsHelp": {
-        "message": "Дополнительные инструкции для ИИ-переводчика (тон, стиль, терминологические предпочтения)."
-    },
     "optionsShowTranslateButtonLabel": {
         "message": "Показывать кнопку «Перевести» при выделении"
     },
@@ -237,7 +225,7 @@
         "message": "Оставлять окно перевода выделения открытым"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "Добавляет кнопку закрытия X и предотвращает закрытие окна перевода выбора при щелчке в другом месте страницы."
+        "message": "Окна перевода остаются открытыми, пока вы их не закроете, поэтому на странице можно держать несколько."
     },
     "optionsDebugModeLabel": {
         "message": "Включить режим отладки"
@@ -249,10 +237,10 @@
         "message": "Скрывать конфиденциальные данные"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "Автоматически удаляет номера телефонов, номера социального страхования, адреса электронной почты и другие конфиденциальные данные перед отправкой текста в API перевода. Предупреждение: нет гарантии, что будут обнаружены все конфиденциальные данные."
+        "message": "Автоматически удаляет номера телефонов, номера социального страхования, адреса электронной почты и другие конфиденциальные данные перед отправкой текста в API перевода."
     },
-    "optionsFooterCreditPrefix": {
-        "message": "Иконка от Pixel Perfect с"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "Нет гарантии, что будут обнаружены все конфиденциальные данные."
     },
     "optionsCustomOptionLabel": {
         "message": "Пользовательский…"
@@ -315,10 +303,10 @@
         "message": "Получение модели не настроено для $1."
     },
     "optionsModelStatusLoadingModels": {
-        "message": "Загрузка моделей..."
+        "message": "Загрузка моделей…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "Загружены модели $1 из $2."
+        "message": "Доступно моделей от $2: $1."
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 Показаны встроенные предложения."
@@ -339,7 +327,10 @@
         "message": "Настроить рассуждение"
     },
     "optionsReasoningHelp": {
-        "message": "При выключенном переключателе рекомендуемые модели используют экономичные настройки перевода. Остальные используют настройки провайдера. Неподдерживаемые уровни могут игнорироваться или отклоняться. В Qwen Flash None выключает рассуждения, остальные уровни включают их."
+        "message": "При выключенном переключателе рекомендуемые модели используют экономичные настройки перевода. Остальные используют настройки провайдера. Неподдерживаемые уровни могут игнорироваться или отклоняться."
+    },
+    "optionsReasoningQwenNote": {
+        "message": "В Qwen Flash None выключает рассуждения, остальные уровни включают их."
     },
     "optionsReasoningLevel": {
         "message": "Уровень рассуждения"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "Очень высокий"
     }
-
 }
