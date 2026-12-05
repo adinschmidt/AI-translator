@@ -2931,8 +2931,7 @@ if ((window as any).hasRun) {
 
         indicator.append(status, text, action);
 
-        // A finished run keeps the bar, full, so the toast doesn't change height.
-        if (isRunning || state === "done") {
+        if (isRunning) {
             const track = document.createElement("span");
             track.className = "ai-translator-progress-track";
             track.setAttribute("role", "progressbar");
@@ -2942,7 +2941,7 @@ if ((window as any).hasRun) {
             bar.className = "ai-translator-progress-bar";
             track.appendChild(bar);
             indicator.appendChild(track);
-            updateProgressTrack(indicator, state === "done" ? 1 : ratio);
+            updateProgressTrack(indicator, ratio);
         }
 
         loadingIndicator = indicator;

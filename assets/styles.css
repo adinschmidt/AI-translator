@@ -331,8 +331,8 @@
 }
 
 .translation-popup-extension.popup-state-error .translation-popup-content {
-    font-size: 14px;
-    line-height: 21px;
+    font-size: 15px;
+    line-height: 23px;
 }
 
 /* Right-to-left scripts read small at Latin sizes. */
@@ -397,7 +397,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     /* Scrolls on its own, so the message above stays in view. */
-    max-height: 220px;
+    max-height: 124px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--ait-ink) 32%, transparent) transparent;

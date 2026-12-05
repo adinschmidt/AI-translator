@@ -19,8 +19,8 @@
     --accent-fill: #2b4acb;
     --accent-ink: #ffffff;
     --accent-tint: rgba(43, 74, 203, 0.08);
-    --switch-off: #9da1ae;
-    --switch-off-line: #858997;
+    --switch-off: #8b909e;
+    --switch-off-line: #8b909e;
     --segment-on: #ffffff;
     --option-active: #ececf0;
     --bad: #c92a2a;
@@ -65,7 +65,7 @@ html[data-resolved-theme="dark"] {
     --bad: #ff7369;
     --good: #3fb950;
     --warning: #e0b23c;
-    --float-surface: #24252c;
+    --float-surface: #2b2d35;
     --shadow-card: none;
     --shadow-float: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.55);
     --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239ba3bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
@@ -80,6 +80,7 @@ html[data-resolved-theme="dark"] {
 body {
     min-height: 100vh;
     margin: 0;
+    overflow-x: clip;
     background: var(--canvas);
     color: var(--ink);
     font: 14px/20px var(--font);
@@ -146,15 +147,20 @@ code {
     background: var(--canvas);
 }
 
-/* Rows fade out under the header instead of ending at a hard edge. */
+/* A full-width rule, so rows pass under a visible edge. */
 .page-header::after {
     content: "";
     position: absolute;
-    inset-block-start: 100%;
-    inset-inline: 0;
-    height: 12px;
-    background: linear-gradient(to bottom, var(--canvas), transparent);
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    width: 100vw;
+    border-block-end: 1px solid var(--hairline);
+    transform: translateX(-50%);
     pointer-events: none;
+}
+
+[dir="rtl"] .page-header::after {
+    transform: translateX(50%);
 }
 
 /* The same mark as the Translate button the extension shows on pages. */
@@ -168,7 +174,7 @@ code {
 .page-title {
     flex: 1;
     margin: 0;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 600;
     line-height: 30px;
     letter-spacing: -0.01em;
@@ -176,20 +182,19 @@ code {
 
 /* Each section is a quiet name above one card of rows. */
 .section {
-    margin-top: 28px;
+    margin-top: 32px;
 }
 
-.page-header + * > .section:first-child,
-.page-header + .section {
-    margin-top: 16px;
+div[data-settings-mode] > .section:first-child {
+    margin-top: 24px;
 }
 
 .section-title {
-    margin: 0 0 8px;
+    margin: 0 0 10px;
     padding-inline: 19px;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 22px;
 }
 
 .group {
@@ -324,7 +329,10 @@ code {
     color: var(--mute);
     font-size: 13px;
     line-height: 19px;
-    text-wrap: pretty;
+}
+
+.row-stack > .input + .help {
+    margin-top: 8px;
 }
 
 .help strong {
@@ -521,10 +529,11 @@ code {
     pointer-events: none;
 }
 
-/* Technical values stay LTR and left-aligned on RTL pages, so the model field makes room for its chevron on the left. */
+/* The model name stays LTR but starts at the right edge like every other value, clear of the chevron on the left. */
 [dir="rtl"] .combobox > .input {
     padding-right: 12px;
-    padding-left: 40px;
+    padding-left: 34px;
+    text-align: right;
 }
 
 .model-options {
@@ -801,33 +810,33 @@ code {
     .page-header {
         gap: 8px 10px;
         margin-inline: -14px;
-        padding: 10px 14px 8px;
+        padding: 10px 14px;
     }
 
-    .page-mark,
-    .page-mark svg {
-        width: 28px;
-        height: 28px;
+    /* The title and the mode switch share one row, so the mark gives up its place. */
+    .page-mark {
+        display: none;
     }
 
     .page-title {
-        font-size: 19px;
-        line-height: 26px;
-    }
-
-    /* Beside the title there is only room for the check mark. */
-    .page-status:not(.is-error) > span:last-child {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+        font-size: 18px;
+        line-height: 24px;
     }
 
     .page-header > .segmented {
-        display: flex;
-        flex-basis: 100%;
+        margin-inline-start: auto;
+    }
+
+    /* For a moment the save status stands where the title is. */
+    .page-status:not(.is-error) {
+        position: absolute;
+        inset-block-start: 10px;
+        inset-inline-start: 14px;
+        height: 36px;
+    }
+
+    .page-header:has(.page-status.is-visible:not(.is-error)) .page-title {
+        visibility: hidden;
     }
 
     .row-control {
@@ -861,7 +870,7 @@ code {
 }
 
 :lang(ar) .section-title {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
     line-height: 24px;
 }
