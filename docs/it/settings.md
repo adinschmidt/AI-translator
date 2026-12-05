@@ -2,7 +2,7 @@
 
 Apri le impostazioni dall'icona dell'estensione. Le modifiche si salvano automaticamente. Scegli tra 12 lingue dell'interfaccia o quella del browser, indipendentemente dalla lingua di traduzione, e un tema chiaro, scuro o di sistema.
 
-La modalità base offre OpenAI, Anthropic e Google. Quella avanzata offre 13 fornitori e conserva chiave, modello, endpoint e ragionamento per fornitore. Ogni modalità conserva la propria lingua di destinazione, inizialmente inglese, e accetta lingue personalizzate. Salvare in modalità base ripristina modello ed endpoint predefiniti del fornitore. Cloudflare AI Gateway mantiene il proprio endpoint perché contiene il tuo ID account.
+La modalità base offre OpenAI, Anthropic e Google. Quella avanzata offre 13 fornitori e conserva chiave, modello, endpoint e ragionamento per fornitore. Cambiando modalità la lingua di destinazione resta la stessa. All'inizio è l'inglese e puoi inserire una lingua personalizzata. La modalità base traduce con modello ed endpoint predefiniti del fornitore e non modifica quelli salvati nella modalità avanzata. Cloudflare AI Gateway mantiene il proprio endpoint perché contiene il tuo ID account.
 
 **Aggiorna modelli** consulta il fornitore; anche cambiare fornitore, chiave o endpoint può caricare l'elenco. Se fallisce, compaiono suggerimenti integrati. Puoi filtrare o inserire un ID. **Valore predefinito** ripristina il singolo campo.
 

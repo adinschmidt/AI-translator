@@ -1423,12 +1423,16 @@ async function saveSetting(): Promise<void> {
         const translationInstructions =
             buildBasicTranslationInstructions(targetLanguageLabel);
 
+        // Basic mode translates with the provider defaults at request time, so
+        // the stored model and endpoint stay as Advanced mode left them.
+        const existing = providerSettings[provider] ?? defaults;
         providerSettings[provider] = {
-            ...providerSettings[provider],
+            ...existing,
             apiKey,
             // Cloudflare has no default endpoint; keep the account-specific one.
-            apiEndpoint: defaults.apiEndpoint || apiEndpointInput.value.trim(),
-            modelName: defaults.modelName,
+            apiEndpoint: defaults.apiEndpoint
+                ? existing.apiEndpoint
+                : apiEndpointInput.value.trim(),
             translationInstructions,
         };
 
@@ -1586,6 +1590,19 @@ document.addEventListener("DOMContentLoaded", async () => {
                     ? SETTINGS_MODE_ADVANCED
                     : SETTINGS_MODE_BASIC;
 
+            // Carry the target language over from the mode being left.
+            if (settingsMode === SETTINGS_MODE_ADVANCED) {
+                advancedTargetLanguage = applyTargetLanguageToControls(
+                    basicTargetLanguage,
+                    advancedTargetLanguageSelect,
+                    advancedTargetLanguageCustomInput,
+                    advancedTargetLanguageCustomContainer,
+                    ADVANCED_TARGET_LANGUAGE_DEFAULT,
+                );
+            } else {
+                basicTargetLanguage = advancedTargetLanguage;
+            }
+
             const activeProvider = apiTypeSelect.value;
 
             if (basicProviderSelect) {
@@ -1601,6 +1618,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             setStorage({
                 [STORAGE_KEYS.SETTINGS_MODE]: settingsMode,
                 [STORAGE_KEYS.BASIC_TARGET_LANGUAGE]: basicTargetLanguage,
+                [STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE]: advancedTargetLanguage,
                 [STORAGE_KEYS.SHOW_TRANSLATE_BUTTON_ON_SELECTION]:
                     showTranslateButtonOnSelectionInput?.checked ?? true,
                 [STORAGE_KEYS.KEEP_SELECTION_POPUP_OPEN]:
