@@ -24,10 +24,10 @@
         "message": "Erro de tradução: chave de API ou endpoint não configurado. Configure nas configurações da extensão."
     },
     "contentTranslating": {
-        "message": "Traduzindo..."
+        "message": "Traduzindo…"
     },
     "contentTranslatingPage": {
-        "message": "Traduzindo página..."
+        "message": "Traduzindo página…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "Traduzir seleção"
@@ -48,13 +48,13 @@
         "message": "Tradução interrompida pelo usuário."
     },
     "contentPreparing": {
-        "message": "Preparando..."
+        "message": "Preparando…"
     },
     "contentNoTranslatableContentFound": {
         "message": "Nenhum conteúdo traduzível encontrado"
     },
     "contentTranslatingChunksCount": {
-        "message": "Traduzindo $1 pedaços..."
+        "message": "Traduzindo $1 pedaços…"
     },
     "contentProgressTranslatedChunks": {
         "message": "Pedaços $1/$2 traduzidos"
@@ -87,13 +87,13 @@
         "message": "Nenhuma tradução recebida"
     },
     "contentTranslatingElementsCount": {
-        "message": "Traduzindo elementos $1..."
+        "message": "Traduzindo elementos $1…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "Traduzindo elementos... $1/$2 ($3%)$4"
+        "message": "Traduzindo elementos… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "Carregando..."
+        "message": "Carregando…"
     },
     "contentDebugDetails": {
         "message": "Detalhes de depuração"
@@ -103,6 +103,15 @@
     },
     "optionsHeading": {
         "message": "Configurações do AI Translator"
+    },
+    "optionsModeLabel": {
+        "message": "Modo das configurações"
+    },
+    "optionsModeBasic": {
+        "message": "Básico"
+    },
+    "optionsModeAdvanced": {
+        "message": "Avançado"
     },
     "optionsSectionConnection": {
         "message": "Conexão"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "Idioma da interface do usuário"
     },
-    "optionsUiLanguageHelp": {
-        "message": "O padrão segue o idioma do seu navegador."
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "Padrão (idioma do navegador)"
     },
@@ -142,15 +148,6 @@
     },
     "optionsThemeSystem": {
         "message": "Sistema"
-    },
-    "optionsThemeSystemHint": {
-        "message": "Sistema segue o esquema de cores do navegador ou sistema operacional."
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "Modo avançado"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "Ative para editar endpoints, modelos e prompts personalizados."
     },
     "optionsProviderLabel": {
         "message": "Provedor"
@@ -176,9 +173,6 @@
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "ex.: Klingon, Latim ou pt-BR"
     },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "Os nomes dos idiomas são mostrados nesse idioma. Escolha <strong>Personalizado…</strong> para digitar o seu próprio."
-    },
     "optionsAdvancedProviderHelp": {
         "message": "Selecione o formato que seu endpoint espera."
     },
@@ -196,9 +190,6 @@
     },
     "optionsFillDefaultButton": {
         "message": "Preencher padrão"
-    },
-    "optionsModelFilterHelp": {
-        "message": "Digite para filtrar modelos. Se o seu modelo não estiver listado, continue digitando para usar um nome de modelo personalizado."
     },
     "optionsOllamaNoteHtml": {
         "message": "<strong>Nota:</strong> Ollama pode precisar ser iniciado com <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> para permitir solicitações de extensões do Chrome."
@@ -224,9 +215,6 @@
     "optionsExtraInstructionsPlaceholder": {
         "message": "por exemplo, use um tom formal, preserve os termos técnicos"
     },
-    "optionsExtraInstructionsHelp": {
-        "message": "Instruções adicionais para o tradutor de IA (tom, estilo, preferências de terminologia)."
-    },
     "optionsShowTranslateButtonLabel": {
         "message": "Mostrar botão Traduzir na seleção"
     },
@@ -237,7 +225,7 @@
         "message": "Manter janela de tradução da seleção aberta"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "Adiciona um botão X para fechar e evita que a janela de tradução de seleção feche ao clicar em outro lugar da página."
+        "message": "As janelas de tradução ficam abertas até você fechá-las, então você pode manter várias na página."
     },
     "optionsDebugModeLabel": {
         "message": "Ativar modo de depuração"
@@ -249,10 +237,10 @@
         "message": "Ocultar dados sensíveis"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "Remove automaticamente números de telefone, números de segurança social, endereços de e-mail e outros dados sensíveis antes de enviar texto para as APIs de tradução. Aviso: não há garantia de que todas as informações sensíveis sejam detectadas."
+        "message": "Remove automaticamente números de telefone, números de segurança social, endereços de e-mail e outros dados sensíveis antes de enviar texto para as APIs de tradução."
     },
-    "optionsFooterCreditPrefix": {
-        "message": "Ícone feito por Pixel Perfect de"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "Não há garantia de que todas as informações sensíveis sejam detectadas."
     },
     "optionsCustomOptionLabel": {
         "message": "Personalizado…"
@@ -315,10 +303,10 @@
         "message": "A busca de modelo não está configurada para $1."
     },
     "optionsModelStatusLoadingModels": {
-        "message": "Carregando modelos..."
+        "message": "Carregando modelos…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "Carregado(s) modelo(s) $1 de $2."
+        "message": "$1 modelos disponíveis de $2."
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 Mostrando sugestões integradas."
@@ -339,7 +327,10 @@
         "message": "Personalizar raciocínio"
     },
     "optionsReasoningHelp": {
-        "message": "Desativado usa definições económicas nos modelos recomendados e as do fornecedor nos restantes. Níveis não suportados podem ser ignorados ou recusados. Qwen Flash desativa o raciocínio com None e ativa-o com os outros níveis."
+        "message": "Desativado usa definições económicas nos modelos recomendados e as do fornecedor nos restantes. Níveis não suportados podem ser ignorados ou recusados."
+    },
+    "optionsReasoningQwenNote": {
+        "message": "Qwen Flash desativa o raciocínio com None e ativa-o com os outros níveis."
     },
     "optionsReasoningLevel": {
         "message": "Nível de raciocínio"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "Muito alto"
     }
-
 }

@@ -680,7 +680,8 @@ function summarizeApiError(error: unknown): {
     if (statusCode !== undefined) {
         detailParts.push(`status ${statusCode}`);
     }
-    if (detail) {
+    // Providers often repeat the SDK message in the response body.
+    if (detail && detail !== baseMessage) {
         detailParts.push(detail);
     }
 

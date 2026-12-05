@@ -24,10 +24,10 @@
         "message": "번역 오류: API 키 또는 엔드포인트가 설정되지 않았습니다. 확장 프로그램 설정에서 구성하세요."
     },
     "contentTranslating": {
-        "message": "번역 중..."
+        "message": "번역 중…"
     },
     "contentTranslatingPage": {
-        "message": "페이지 번역 중..."
+        "message": "페이지 번역 중…"
     },
     "contentTranslateSelectionAriaLabel": {
         "message": "선택 영역 번역"
@@ -48,13 +48,13 @@
         "message": "사용자에 의해 번역이 중단되었습니다."
     },
     "contentPreparing": {
-        "message": "준비 중..."
+        "message": "준비 중…"
     },
     "contentNoTranslatableContentFound": {
         "message": "번역 가능한 콘텐츠가 없습니다."
     },
     "contentTranslatingChunksCount": {
-        "message": "$1 청크 번역 중..."
+        "message": "$1 청크 번역 중…"
     },
     "contentProgressTranslatedChunks": {
         "message": "$1/$2 청크 번역됨"
@@ -87,13 +87,13 @@
         "message": "번역이 수신되지 않았습니다."
     },
     "contentTranslatingElementsCount": {
-        "message": "$1 요소 번역 중..."
+        "message": "$1 요소 번역 중…"
     },
     "contentTranslatingElementsProgress": {
-        "message": "요소 번역 중... $1/$2 ($3%)$4"
+        "message": "요소 번역 중… $1/$2 ($3%)$4"
     },
     "contentLoading": {
-        "message": "로딩 중..."
+        "message": "로딩 중…"
     },
     "contentDebugDetails": {
         "message": "디버그 세부정보"
@@ -103,6 +103,15 @@
     },
     "optionsHeading": {
         "message": "AI Translator 설정"
+    },
+    "optionsModeLabel": {
+        "message": "설정 모드"
+    },
+    "optionsModeBasic": {
+        "message": "기본"
+    },
+    "optionsModeAdvanced": {
+        "message": "고급"
     },
     "optionsSectionConnection": {
         "message": "연결"
@@ -122,9 +131,6 @@
     "optionsUiLanguageLabel": {
         "message": "UI 언어"
     },
-    "optionsUiLanguageHelp": {
-        "message": "기본값은 브라우저 언어를 따릅니다."
-    },
     "optionsUiLanguageDefaultOption": {
         "message": "기본값(브라우저 언어)"
     },
@@ -142,15 +148,6 @@
     },
     "optionsThemeSystem": {
         "message": "시스템"
-    },
-    "optionsThemeSystemHint": {
-        "message": "시스템은 브라우저 또는 OS 색상 체계를 따릅니다."
-    },
-    "optionsAdvancedModeLabel": {
-        "message": "고급 모드"
-    },
-    "optionsAdvancedModeHelp": {
-        "message": "엔드포인트, 모델, 사용자 지정 프롬프트를 편집하려면 켜세요."
     },
     "optionsProviderLabel": {
         "message": "공급자"
@@ -176,9 +173,6 @@
     "optionsCustomTargetLanguagePlaceholder": {
         "message": "예: 클링온어, 라틴어 또는 pt-BR"
     },
-    "optionsBasicTargetLanguageHelpHtml": {
-        "message": "언어 이름은 해당 언어로 표시됩니다. <strong>Custom…</strong>을 선택하여 직접 입력하세요."
-    },
     "optionsAdvancedProviderHelp": {
         "message": "엔드포인트에 필요한 형식을 선택하세요."
     },
@@ -196,9 +190,6 @@
     },
     "optionsFillDefaultButton": {
         "message": "기본값 채우기"
-    },
-    "optionsModelFilterHelp": {
-        "message": "모델을 필터링하려면 입력하세요. 해당 모델이 목록에 없으면 계속 입력하여 사용자 정의 모델 이름을 사용하십시오."
     },
     "optionsOllamaNoteHtml": {
         "message": "<strong>참고:</strong> Chrome 확장 프로그램의 요청을 허용하려면 Ollama를 <code>OLLAMA_ORIGINS=\"*\" ollama serve</code>로 시작해야 할 수도 있습니다."
@@ -224,9 +215,6 @@
     "optionsExtraInstructionsPlaceholder": {
         "message": "예: 격식을 갖춘 어조를 사용하고 기술 용어를 유지하세요."
     },
-    "optionsExtraInstructionsHelp": {
-        "message": "AI 번역기를 위한 추가 지침(어조, 스타일, 용어 기본 설정)"
-    },
     "optionsShowTranslateButtonLabel": {
         "message": "선택 시 번역 버튼 표시"
     },
@@ -237,7 +225,7 @@
         "message": "선택 번역 창을 계속 열어 두기"
     },
     "optionsKeepPopupOpenHelp": {
-        "message": "X 닫기 버튼을 추가하고 페이지의 다른 곳을 클릭할 때 선택 번역 창이 닫히지 않도록 합니다."
+        "message": "번역 창은 닫을 때까지 열려 있어 페이지에 여러 개를 둘 수 있습니다."
     },
     "optionsDebugModeLabel": {
         "message": "디버그 모드 활성화"
@@ -249,10 +237,10 @@
         "message": "민감한 데이터 삭제"
     },
     "optionsRedactSensitiveDataHelp": {
-        "message": "번역 API로 텍스트를 보내기 전에 전화번호, 사회보장번호, 이메일 주소 및 기타 민감한 데이터를 자동으로 제거합니다. 경고: 모든 민감한 정보를 잡아낸다고 보장할 수는 없습니다."
+        "message": "번역 API로 텍스트를 보내기 전에 전화번호, 사회보장번호, 이메일 주소 및 기타 민감한 데이터를 자동으로 제거합니다."
     },
-    "optionsFooterCreditPrefix": {
-        "message": "Pixel Perfect가 만든 아이콘 출처:"
+    "optionsRedactSensitiveDataWarning": {
+        "message": "모든 민감한 정보를 잡아낸다고 보장할 수는 없습니다."
     },
     "optionsCustomOptionLabel": {
         "message": "사용자 지정…"
@@ -315,10 +303,10 @@
         "message": "$1에 대한 모델 가져오기가 구성되지 않았습니다."
     },
     "optionsModelStatusLoadingModels": {
-        "message": "모델 로드 중..."
+        "message": "모델 로드 중…"
     },
     "optionsModelStatusLoadedFromProvider": {
-        "message": "$2에서 $1 모델을 로드했습니다."
+        "message": "$2에서 모델 $1개를 사용할 수 있습니다."
     },
     "optionsModelStatusFallbackWithSuggestions": {
         "message": "$1 내장 제안을 표시합니다."
@@ -339,7 +327,10 @@
         "message": "추론 설정 재정의"
     },
     "optionsReasoningHelp": {
-        "message": "끄면 권장 모델에는 비용을 줄이는 번역 설정을, 다른 모델에는 공급자 기본값을 사용합니다. 지원하지 않는 수준은 무시되거나 거부될 수 있습니다. Qwen Flash는 None으로 사고를 끄고 나머지 수준으로 켭니다."
+        "message": "끄면 권장 모델에는 비용을 줄이는 번역 설정을, 다른 모델에는 공급자 기본값을 사용합니다. 지원하지 않는 수준은 무시되거나 거부될 수 있습니다."
+    },
+    "optionsReasoningQwenNote": {
+        "message": "Qwen Flash는 None으로 사고를 끄고 나머지 수준으로 켭니다."
     },
     "optionsReasoningLevel": {
         "message": "추론 수준"
@@ -362,5 +353,4 @@
     "optionsReasoningXhigh": {
         "message": "매우 높음"
     }
-
 }

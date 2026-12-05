@@ -106,6 +106,12 @@ export function getActiveUILocale(): SupportedUILanguage {
     return activeLocale;
 }
 
+const RTL_UI_LANGUAGES: ReadonlySet<SupportedUILanguage> = new Set(["ar"]);
+
+export function getActiveUIDirection(): "ltr" | "rtl" {
+    return RTL_UI_LANGUAGES.has(activeLocale) ? "rtl" : "ltr";
+}
+
 /**
  * Returns a promise that resolves once the most recent i18n initialization has
  * settled.  Callers that need an up-to-date locale should `await` this before
@@ -228,5 +234,7 @@ export function getI18nMessageOrFallback(
     fallback: string,
     substitutions?: string | string[],
 ): string {
-    return getI18nMessage(key, substitutions) || applySubstitutions(fallback, substitutions);
+    return (
+        getI18nMessage(key, substitutions) || applySubstitutions(fallback, substitutions)
+    );
 }

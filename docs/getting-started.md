@@ -8,4 +8,4 @@
 
 You can also right-click a selection or choose **Translate Page**. See [Usage](/usage) for the current differences between these actions.
 
-Enable **Advanced mode** for other providers, local Ollama, custom models and endpoints, or reasoning controls. See [Settings](/settings) and [Troubleshooting](/troubleshooting).
+Switch to **Advanced** at the top of the settings page for other providers, local Ollama, custom models and endpoints, or reasoning controls. See [Settings](/settings) and [Troubleshooting](/troubleshooting).

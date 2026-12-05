@@ -33,6 +33,8 @@ export interface PageTranslationProgress {
 
 export interface PageTranslationSummary extends PageTranslationProgress {
     successCount: number;
+    /** Message of the first region that failed, if any did. */
+    firstError: string | null;
 }
 
 type ApplyRegionTranslation = (
@@ -62,6 +64,7 @@ export class FullPageTranslationRun {
     private regionChunks = new Map<string, RegionEntry>();
     private successCount = 0;
     private errorCount = 0;
+    private firstError: string | null = null;
     private translatedChunks = 0;
     private latestBatchInfo: HtmlTranslationOnUpdateMeta | null = null;
 
@@ -77,6 +80,7 @@ export class FullPageTranslationRun {
         this.parentElements.clear();
         this.successCount = 0;
         this.errorCount = 0;
+        this.firstError = null;
         this.translatedChunks = 0;
         this.latestBatchInfo = null;
 
@@ -171,11 +175,7 @@ export class FullPageTranslationRun {
             }
 
             if (!entry.hasError) {
-                this.applyRegionIfReady(
-                    unit.regionId,
-                    entry,
-                    applyRegionTranslation,
-                );
+                this.applyRegionIfReady(unit.regionId, entry, applyRegionTranslation);
             }
         }
 
@@ -204,6 +204,7 @@ export class FullPageTranslationRun {
         return {
             ...this.getProgress(),
             successCount: this.successCount,
+            firstError: this.firstError,
         };
     }
 
@@ -218,6 +219,7 @@ export class FullPageTranslationRun {
         }
         entry.hasError = true;
         this.errorCount++;
+        this.firstError ??= message;
         if (logMessage) {
             console.warn(logMessage);
         }

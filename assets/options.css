@@ -1,39 +1,74 @@
 /* options.css - Styles for the options page */
 
+/* Keep the tokens in sync with styles.css, which draws the in-page UI. */
 :root {
     color-scheme: light;
-    --canvas: #f3f3f2;
-    --surface: #ffffff;
-    --field: #f3f3f2;
-    --line: #dcdcd9;
-    --line-strong: #c4c4c0;
-    --ink: #202124;
-    --ink-muted: #5f6368;
-    --accent: #0b7a83;
+    --canvas: #f5f5f7;
+    --glass: #ffffff;
+    --glass-strong: #ffffff;
+    --glass-sub: #ececf0;
+    --rim: rgba(20, 23, 40, 0.1);
+    --rim-strong: rgba(20, 23, 40, 0.18);
+    /* Dark enough to mark a field's edge on its own. */
+    --field-line: #989ca8;
+    --ink: #141728;
+    --mute: #5c6170;
+    --hairline: rgba(20, 23, 40, 0.08);
+    /* The accent is for links, focus and whatever is switched on. Nothing else. */
+    --accent: #2b4acb;
+    --accent-fill: #2b4acb;
     --accent-ink: #ffffff;
-    --danger: #b3261e;
+    --accent-tint: rgba(43, 74, 203, 0.08);
+    --switch-off: #9da1ae;
+    --switch-off-line: #858997;
     --segment-on: #ffffff;
-    --focus-ring: color-mix(in srgb, var(--accent) 35%, transparent);
-    --float-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12);
+    --option-active: #ececf0;
+    --bad: #c92a2a;
+    --good: #1a7f37;
+    --warning: #9a6700;
+    --float-surface: #ffffff;
+    --shadow-card: 0 1px 2px rgba(20, 23, 40, 0.05);
+    --shadow-float: 0 1px 2px rgba(20, 23, 40, 0.1), 0 12px 32px rgba(20, 23, 40, 0.16);
     --font:
         system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans",
         "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+    --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+    --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.5l6 10.5H2L8 2.5zM8 6.75v2.75M8 11.4v.1'/%3E%3C/svg%3E");
+    --icon-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.25 8a5.25 5.25 0 1 1-1.6-3.77M13.25 2.5v2.75H10.5'/%3E%3C/svg%3E");
+    --icon-reset: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.5h6.25a3.25 3.25 0 0 1 0 6.5H6M5.5 4 3 6.5 5.5 9'/%3E%3C/svg%3E");
+    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235c637d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 html[data-resolved-theme="dark"] {
     color-scheme: dark;
-    --canvas: #161718;
-    --surface: #222326;
-    --field: #2c2d31;
-    --line: #36383c;
-    --line-strong: #4a4c51;
-    --ink: #e8e8e6;
-    --ink-muted: #a4a7ab;
-    --accent: #5cc6ce;
-    --accent-ink: #0c1f21;
-    --danger: #f2b8b5;
-    --segment-on: #3d3f44;
-    --float-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+    --canvas: #0f1013;
+    --glass: #191a1f;
+    --glass-strong: #202127;
+    --glass-sub: #0f1013;
+    --rim: rgba(255, 255, 255, 0.1);
+    --rim-strong: rgba(255, 255, 255, 0.18);
+    --field-line: #666a78;
+    --ink: #f1f2f6;
+    --mute: #a4a8b6;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --accent: #a3b8ff;
+    /* Fills keep the light theme's indigo so white text and knobs stay legible. */
+    --accent-fill: #3f5fe0;
+    --accent-ink: #ffffff;
+    --accent-tint: rgba(163, 184, 255, 0.12);
+    --switch-off: #4a4d5a;
+    --switch-off-line: #666a78;
+    --segment-on: #4a4d5a;
+    --option-active: #34363f;
+    --bad: #ff7369;
+    --good: #3fb950;
+    --warning: #e0b23c;
+    --float-surface: #24252c;
+    --shadow-card: none;
+    --shadow-float: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.55);
+    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239ba3bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 *,
@@ -43,10 +78,11 @@ html[data-resolved-theme="dark"] {
 }
 
 body {
+    min-height: 100vh;
     margin: 0;
     background: var(--canvas);
     color: var(--ink);
-    font: 14px/1.45 var(--font);
+    font: 14px/20px var(--font);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -71,74 +107,106 @@ button:focus-visible {
 }
 
 code {
-    padding: 1px 4px;
-    border-radius: 4px;
-    background: var(--field);
-    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--accent-tint);
+    font: 12px/18px var(--font-mono);
+}
+
+.icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* ── Page ── */
 
 .page {
-    max-width: 640px;
+    max-width: 660px;
     margin: 0 auto;
-    padding: 40px 24px 48px;
+    padding: 36px 24px 48px;
 }
 
 .page-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
-    margin-bottom: 24px;
 }
 
-.page-icon {
-    width: 32px;
-    height: 32px;
+/* The same mark as the Translate button the extension shows on pages. */
+.page-mark,
+.page-mark svg {
+    display: block;
+    width: 36px;
+    height: 36px;
 }
 
 .page-title {
     flex: 1;
     margin: 0;
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 30px;
+    letter-spacing: -0.01em;
 }
 
+/* Each section is a quiet name above one card of rows. */
 .section {
-    margin-top: 28px;
+    margin-top: 24px;
 }
 
 .section-title {
-    margin: 0 0 8px;
-    font-size: 16px;
+    margin: 0 0 7px;
+    padding-inline: 19px;
+    color: var(--mute);
+    font-size: 13px;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 18px;
 }
-
-.credit {
-    margin: 40px 0 0;
-    color: var(--ink-muted);
-    font-size: 12px;
-}
-
-/* ── Groups and rows ── */
 
 .group {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    border: 1px solid var(--rim);
+    border-radius: 14px;
+    background: var(--glass);
+    box-shadow: var(--shadow-card);
 }
 
+.page-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 20px;
+    padding-inline: 19px;
+    color: var(--mute);
+    font-size: 13px;
+}
+
+.page-footer > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+}
+
+/* ── Rows ── */
+
 .row {
-    padding: 14px 16px;
+    padding: 13px 18px;
 }
 
 .row + .row {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--hairline);
 }
 
-/* Label and help on the left, control on the right. */
+/* Label and help at the start, control at the end. */
 .row-inline {
     display: flex;
     flex-wrap: wrap;
@@ -149,17 +217,21 @@ code {
 }
 
 .row-text {
-    flex: 1 1 240px;
+    flex: 1 1 220px;
     min-width: 0;
 }
 
 .row-control {
-    flex: 0 0 240px;
+    flex: 0 0 260px;
+    min-width: 0;
 }
 
-/* Content that belongs to a row but sits under it, like the custom language field. */
-.row-extra {
+/* A setting that only exists because of the one above it. */
+.row-sub {
     flex: 1 0 100%;
+    margin-top: 2px;
+    padding-inline-start: 14px;
+    border-inline-start: 2px solid var(--rim-strong);
 }
 
 .label {
@@ -167,28 +239,139 @@ code {
     font-weight: 500;
 }
 
-.row-stack > .label,
-.row-extra > .label {
-    margin-bottom: 8px;
+.label-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
 }
 
-.row-extra > .label {
+.label-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+/* Text button beside a label: a link out, or a one-click fix for the field. */
+.label-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
     font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    cursor: pointer;
+}
+
+.label-action-refresh::before,
+.label-action-reset::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    mask: var(--icon-refresh) center / contain no-repeat;
+}
+
+.label-action-reset::before {
+    mask-image: var(--icon-reset);
+}
+
+.label-action:hover {
+    text-decoration: underline;
+}
+
+.label-action:disabled {
+    color: var(--mute);
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+[dir="rtl"] .label-action .icon,
+[dir="rtl"] .page-footer .icon {
+    transform: scaleX(-1);
 }
 
 .help {
     margin: 2px 0 0;
-    color: var(--ink-muted);
+    color: var(--mute);
     font-size: 13px;
+    line-height: 19px;
+    text-wrap: pretty;
 }
 
-.row-stack > .help {
+.help strong {
+    font-weight: inherit;
+}
+
+/* A caveat the reader should not miss, set apart from the description. */
+.help-warning {
+    display: flex;
+    gap: 6px;
     margin-top: 6px;
+}
+
+.help-warning::before {
+    content: "";
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    background: var(--warning);
+    mask: var(--icon-alert) center / contain no-repeat;
+}
+
+.row-stack > .input,
+.row-stack > .textarea,
+.row-stack > .combobox {
+    margin-top: 9px;
 }
 
 .note {
     margin: 8px 0 0;
+    color: var(--mute);
     font-size: 13px;
+    line-height: 19px;
+}
+
+.note strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* One line under a field: what happened, or what is wrong. */
+.field-status {
+    margin: 8px 0 0;
+    color: var(--mute);
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+}
+
+.field-status:empty {
+    display: none;
+}
+
+.field-status.is-error {
+    position: relative;
+    padding-inline-start: 22px;
+    color: var(--bad);
+}
+
+.field-status.is-error::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-start: 0;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--icon-alert) center / contain no-repeat;
 }
 
 /* ── Fields ── */
@@ -199,9 +382,9 @@ code {
     display: block;
     width: 100%;
     min-width: 0;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background-color: var(--field);
+    border: 1px solid var(--field-line);
+    border-radius: 10px;
+    background-color: var(--glass-strong);
     color: var(--ink);
     font: inherit;
     transition:
@@ -211,28 +394,54 @@ code {
 
 .input,
 .select {
-    height: 36px;
-    padding: 0 10px;
+    height: 38px;
+    padding: 0 12px;
+}
+
+.input-mono {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.input-mono:not([type="password"]) {
+    text-overflow: ellipsis;
+}
+
+.input-mono[type="password"]:not(:placeholder-shown) {
+    letter-spacing: 0.08em;
+}
+
+/* Placeholders are prose, so they keep the interface font and direction. */
+.input-mono::placeholder {
+    font-family: var(--font);
+    font-size: 14px;
+    letter-spacing: 0;
+}
+
+[dir="rtl"] .input-mono:placeholder-shown {
+    direction: rtl;
 }
 
 .textarea {
     min-height: 64px;
-    padding: 8px 10px;
+    padding: 9px 12px;
+    font-weight: 400;
     resize: vertical;
 }
 
 .select {
-    padding-right: 32px;
+    padding-inline-end: 34px;
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8d91' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
-    background-position: right 10px center;
+    background-image: var(--icon-chevron);
+    background-position: right 11px center;
     background-repeat: no-repeat;
     background-size: 16px;
     cursor: pointer;
 }
 
-.select-compact {
-    max-width: 240px;
+[dir="rtl"] .select {
+    background-position: left 11px center;
 }
 
 .select:disabled {
@@ -243,84 +452,72 @@ code {
 .input:hover,
 .select:hover,
 .textarea:hover {
-    border-color: var(--line-strong);
+    border-color: var(--mute);
 }
 
 .input:focus,
 .select:focus,
 .textarea:focus {
-    outline: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.input[aria-invalid="true"] {
+    border-color: var(--bad);
+}
+
+.input[aria-invalid="true"]:focus {
+    outline-color: var(--bad);
 }
 
 .input::placeholder,
 .textarea::placeholder {
-    color: var(--ink-muted);
-    opacity: 0.8;
-}
-
-.field-with-button {
-    display: flex;
-    gap: 8px;
-}
-
-.field-with-button > .input {
-    flex: 1;
-}
-
-/* ── Buttons ── */
-
-.button {
-    height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.button:hover {
-    background: var(--field);
-}
-
-.button:disabled {
-    color: var(--ink-muted);
-    background: var(--surface);
-    cursor: not-allowed;
-    opacity: 0.6;
+    color: var(--mute);
+    font-weight: 400;
+    opacity: 1;
 }
 
 /* ── Model picker ── */
 
-.model-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.combobox {
+    position: relative;
 }
 
-.model-name-combobox {
-    position: relative;
-    flex: 1 1 240px;
-    min-width: 0;
+.combobox > .input {
+    padding-inline-end: 34px;
+}
+
+.combobox-chevron {
+    position: absolute;
+    inset-block-start: 11px;
+    inset-inline-end: 11px;
+    width: 16px;
+    height: 16px;
+    color: var(--mute);
+    stroke-width: 1.8;
+    pointer-events: none;
+}
+
+/* Technical values stay LTR and left-aligned on RTL pages, so the model field makes room for its chevron on the left. */
+[dir="rtl"] .combobox > .input {
+    padding-right: 12px;
+    padding-left: 34px;
 }
 
 .model-options {
     position: absolute;
-    top: calc(100% + 4px);
+    top: calc(100% + 6px);
     left: 0;
     right: 0;
     z-index: 30;
-    max-height: 240px;
+    /* Seven whole rows, so the list never ends mid-row. */
+    max-height: 234px;
     overflow-y: auto;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
-    box-shadow: var(--float-shadow);
+    border: 1px solid var(--rim-strong);
+    border-radius: 12px;
+    background: var(--float-surface);
+    box-shadow: var(--shadow-float);
 }
 
 .model-options-list {
@@ -334,33 +531,60 @@ code {
 }
 
 .model-option-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    padding: 6px 8px;
+    min-height: 32px;
+    padding: 6px 9px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     background: transparent;
     color: var(--ink);
-    font: inherit;
-    font-size: 13px;
+    font: 13px/20px var(--font-mono);
     text-align: start;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 
 .model-option-button:hover,
 .model-option-button:focus-visible,
 .model-option-button.is-active {
-    background: var(--field);
+    background: var(--option-active);
     outline: none;
 }
 
-.model-option-button.is-custom {
-    font-style: italic;
+/* The saved model keeps a check so the list shows where you are. */
+.model-option-button.is-current::after {
+    content: "";
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background: var(--accent);
+    mask: var(--icon-check) center / contain no-repeat;
+}
+
+.model-options-item.is-custom {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--hairline);
+}
+
+.model-options-item.is-custom:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.model-options-item.is-custom .model-option-button {
+    font-family: var(--font);
 }
 
 .model-options-empty {
     margin: 0;
-    padding: 8px;
-    color: var(--ink-muted);
+    padding: 8px 12px;
+    color: var(--mute);
     font-size: 13px;
 }
 
@@ -369,8 +593,8 @@ code {
 .switch {
     position: relative;
     flex-shrink: 0;
-    width: 36px;
-    height: 20px;
+    width: 42px;
+    height: 24px;
     cursor: pointer;
 }
 
@@ -388,18 +612,20 @@ code {
     position: absolute;
     inset: 0;
     border-radius: 999px;
-    background: var(--line-strong);
+    background: var(--switch-off);
+    box-shadow: inset 0 0 0 1px var(--switch-off-line);
     pointer-events: none;
     transition: background-color 0.15s ease;
 }
 
+/* The knob is white in both states. Only the track says on or off. */
 .switch-track::after {
     content: "";
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
+    inset-block-start: 3px;
+    inset-inline-start: 3px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: #ffffff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
@@ -407,11 +633,16 @@ code {
 }
 
 .switch input:checked + .switch-track {
-    background: var(--accent);
+    background: var(--accent-fill);
+    box-shadow: none;
 }
 
 .switch input:checked + .switch-track::after {
-    transform: translateX(16px);
+    transform: translateX(18px);
+}
+
+[dir="rtl"] .switch input:checked + .switch-track::after {
+    transform: translateX(-18px);
 }
 
 .switch input:focus-visible + .switch-track {
@@ -421,17 +652,31 @@ code {
 
 /* ── Segmented control ── */
 
+/* A neutral track with a raised thumb. The accent is kept for switches, links and focus. */
 .segmented {
     display: inline-flex;
     gap: 2px;
-    padding: 2px;
+    padding: 3px;
     border: 0;
-    border-radius: 8px;
-    background: var(--field);
+    border-radius: 10px;
+    background: var(--glass-sub);
+    box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+/* Grows past the control column when translated labels need the room. */
+.segmented.row-control {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 260px;
+}
+
+.segmented.row-control .segmented-option {
+    flex: 1 1 auto;
 }
 
 .segmented-option {
     position: relative;
+    flex: 1 0 auto;
 }
 
 .segmented-option input {
@@ -443,50 +688,68 @@ code {
 .segmented-option > span {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     height: 30px;
     padding: 0 12px;
-    border-radius: 6px;
-    color: var(--ink-muted);
-    font-weight: 500;
+    border-radius: 7px;
+    color: var(--mute);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
+}
+
+.segmented-option > span:hover {
+    color: var(--ink);
 }
 
 .segmented-option svg {
     width: 15px;
     height: 15px;
+    flex-shrink: 0;
 }
 
 .segmented-option input:checked + span {
     background: var(--segment-on);
     color: var(--ink);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    box-shadow:
+        0 0 0 1px var(--rim),
+        0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .segmented-option input:focus-visible + span {
     outline: 2px solid var(--accent);
-    outline-offset: 1px;
+    outline-offset: 2px;
 }
 
 /* ── Status toast ── */
 
+/* The same card as the page-translation toast in styles.css, centred under the settings column. */
 .status-toast {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    inset-block-end: 24px;
+    inset-inline: 0;
     z-index: 50;
-    max-width: 360px;
-    padding: 10px 14px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
-    box-shadow: var(--float-shadow);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: min(440px, calc(100vw - 32px));
+    margin-inline: auto;
+    padding-block: 11px;
+    padding-inline: 12px 16px;
+    border: 1px solid var(--rim-strong);
+    border-radius: 14px;
+    background: var(--float-surface);
+    box-shadow: var(--shadow-float);
     color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 20px;
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(4px);
     pointer-events: none;
     transition:
         opacity 0.15s ease,
@@ -498,33 +761,70 @@ code {
     transform: none;
 }
 
-.status-toast-error {
-    border-color: var(--danger);
-    color: var(--danger);
+.status-toast-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background: var(--good);
+    mask: var(--icon-check) center / contain no-repeat;
+}
+
+.status-toast-error .status-toast-icon {
+    background: var(--bad);
+    mask-image: var(--icon-alert);
 }
 
 /* ── Small screens ── */
 
 @media (max-width: 560px) {
     .page {
-        padding: 24px 16px 40px;
+        padding: 20px 14px 40px;
     }
 
-    .row-control {
+    .page-title {
+        font-size: 20px;
+        line-height: 26px;
+    }
+
+    .page-header > .segmented {
+        display: flex;
         flex-basis: 100%;
     }
 
-    .segmented {
+    .row-control {
+        flex: 1 0 100%;
+    }
+
+    .row-control.segmented {
         display: flex;
+        flex: 1 0 100%;
     }
 
     .segmented-option {
-        flex: 1;
+        flex: 1 1 0;
     }
+}
 
-    .segmented-option > span {
-        justify-content: center;
-    }
+/* Arabic letterforms are smaller than Latin at the same size and need more leading. */
+:lang(ar) body {
+    font-size: 15px;
+    line-height: 24px;
+}
+
+:lang(ar) .help,
+:lang(ar) .field-status {
+    font-size: 15px;
+    line-height: 25px;
+}
+
+:lang(ar) .page-title {
+    letter-spacing: 0;
+}
+
+:lang(ar) .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -533,4 +833,9 @@ code {
     *::after {
         transition: none !important;
     }
+}
+
+/* A switch sits beside its label, however long the description under it runs. */
+.row-inline:has(> .switch) {
+    align-items: flex-start;
 }
