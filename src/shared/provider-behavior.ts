@@ -14,6 +14,7 @@ export const OPENAI_COMPATIBLE_MODEL_ENDPOINT_PROVIDERS = new Set<Provider>([
     "groq",
     "grok",
     "openrouter",
+    "nanogpt",
     "deepseek",
     "mistral",
     "qwen",
@@ -31,12 +32,29 @@ const PROVIDER_FALLBACK_MODELS: Record<Provider, string[]> = {
     ],
     grok: [PROVIDER_DEFAULTS.grok.modelName],
     openrouter: [PROVIDER_DEFAULTS.openrouter.modelName],
+    cloudflare: [
+        PROVIDER_DEFAULTS.cloudflare.modelName,
+        "google/gemini-3.5-flash-lite",
+        "@cf/openai/gpt-oss-120b",
+    ],
+    nanogpt: [PROVIDER_DEFAULTS.nanogpt.modelName],
     deepseek: [PROVIDER_DEFAULTS.deepseek.modelName],
     mistral: [PROVIDER_DEFAULTS.mistral.modelName],
     qwen: [PROVIDER_DEFAULTS.qwen.modelName, "qwen3.7-flash"],
     cerebras: [...CEREBRAS_SUPPORTED_MODELS],
     ollama: [PROVIDER_DEFAULTS.ollama.modelName],
 };
+
+export function buildCloudflareEndpoint(accountId: string): string {
+    const id = accountId.trim();
+    return id
+        ? `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(id)}/ai/v1/chat/completions`
+        : "";
+}
+
+export function parseCloudflareAccountId(endpoint: string): string {
+    return endpoint.match(/\/accounts\/([^/]+)\//)?.[1] ?? "";
+}
 
 export function normalizeProviderModelList(models: string[]): string[] {
     const seen = new Set<string>();
@@ -109,14 +127,19 @@ export function normalizeProviderBaseUrl(
 export function resolveProviderHeaders(
     provider: Provider,
 ): Record<string, string> | undefined {
-    if (provider !== "openrouter") {
-        return undefined;
+    if (provider === "openrouter") {
+        return {
+            "HTTP-Referer": "https://github.com/",
+            "X-Title": "AI Translator Extension",
+        };
     }
 
-    return {
-        "HTTP-Referer": "https://github.com/",
-        "X-Title": "AI Translator Extension",
-    };
+    if (provider === "cloudflare") {
+        // Required for Workers AI (@cf/) models; Cloudflare creates this gateway on first use.
+        return { "cf-aig-gateway-id": "default" };
+    }
+
+    return undefined;
 }
 
 export function shouldStripProviderReasoning(provider: Provider): boolean {
@@ -346,7 +369,16 @@ export function parseProviderModels(provider: Provider, data: any): string[] {
         return parseGoogleModels(data);
     }
 
-    return parseOpenAICompatibleModels(data);
+    const models = parseOpenAICompatibleModels(data);
+    if (provider === "cloudflare" && models.length > 0) {
+        // Cloudflare's catalog API lists only Workers AI models, not third-party ones.
+        return normalizeProviderModelList([
+            ...PROVIDER_FALLBACK_MODELS.cloudflare,
+            ...models,
+        ]);
+    }
+
+    return models;
 }
 
 function buildModelsPathFromOpenAICompatibleEndpoint(pathname: string): string {
@@ -429,6 +461,14 @@ export function buildProviderModelsUrl(
         return buildModelsUrl(endpoint, provider, buildModelsPathFromGoogleEndpoint);
     }
 
+    if (provider === "cloudflare") {
+        const modelsUrl = buildModelsUrl(endpoint, provider, (pathname) =>
+            pathname.replace(/\/ai\/v1(\/.*)?$/, "/ai/models/search"),
+        );
+        // The default response format uses UUIDs, not model names, as IDs.
+        return modelsUrl && `${modelsUrl}?format=openrouter`;
+    }
+
     if (OPENAI_COMPATIBLE_MODEL_ENDPOINT_PROVIDERS.has(provider)) {
         return buildModelsUrl(
             endpoint,
@@ -441,5 +481,5 @@ export function buildProviderModelsUrl(
 }
 
 export function providerRequiresModelApiKey(provider: Provider): boolean {
-    return provider !== "openrouter" && provider !== "ollama";
+    return provider !== "openrouter" && provider !== "nanogpt" && provider !== "ollama";
 }

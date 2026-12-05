@@ -1,6 +1,6 @@
 # 공급자 및 API 키
 
-기본 모드는 OpenAI, Anthropic, Google을, 고급 모드는 11개 공급자 모두를 제공합니다. 공급자를 고르고 키를 입력하세요. Ollama는 키가 필요 없습니다. 설정은 자동 저장됩니다.
+기본 모드는 OpenAI, Anthropic, Google을, 고급 모드는 13개 공급자 모두를 제공합니다. 공급자를 고르고 키를 입력하세요. Ollama는 키가 필요 없습니다. 설정은 자동 저장됩니다.
 
 아래는 내장 기본값이며 사용 가능성을 보장하지 않습니다. 모델 새로고침으로 목록을 요청하고 실패하면 추천을 표시합니다. 사용자 지정 ID도 입력할 수 있습니다. 기본값 버튼은 해당 필드를 복원합니다. 키와 요청은 설정한 엔드포인트로 갑니다.
 
@@ -12,6 +12,8 @@
 | Groq | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/keys) |
 | Grok / xAI | `https://api.x.ai/v1/chat/completions` | `grok-4.6` | [Grok / xAI](https://console.x.ai/api-keys) |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `openrouter/auto` | [OpenRouter](https://openrouter.ai/keys) |
+| Cloudflare AI Gateway | `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1/chat/completions` | `openai/gpt-6-luna` | [Cloudflare](https://dash.cloudflare.com/profile/api-tokens) |
+| NanoGPT | `https://api.nano-gpt.com/api/v1/chat/completions` | `openai/gpt-6-luna` | [NanoGPT](https://nano-gpt.com/api) |
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-flash` | [DeepSeek](https://platform.deepseek.com/api_keys) |
 | Mistral AI | `https://api.mistral.ai/v1/chat/completions` | `mistral-small-latest` | [Mistral AI](https://console.mistral.ai/api-keys) |
 | Qwen / Alibaba | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen3.8-flash` | [Qwen / Alibaba](https://dashscope.console.aliyun.com/apiKey) |
@@ -19,6 +21,8 @@
 | Ollama | `http://localhost:11434` | `qwen3.5:4b` | [Ollama](https://ollama.com/download) |
 
 OpenAI 호환 서비스는 Chat Completions를 사용합니다. 추론 재정의는 선택 사항이며 모델에 따라 다릅니다. 확장 프로그램은 출력 토큰 상한을 설정하지 않습니다. [설정](/ko/settings)을 참고하세요.
+
+Cloudflare AI Gateway에는 계정 ID와 Workers AI(읽기), AI Gateway(읽기 및 편집) 권한이 있는 API 토큰을 입력하세요. 확장 프로그램은 ID로 엔드포인트를 만들고 `default` 게이트웨이를 사용합니다. 타사 모델에는 Unified Billing 크레딧이나 게이트웨이에 저장한 공급자 키가 필요합니다.
 
 ## Ollama
 

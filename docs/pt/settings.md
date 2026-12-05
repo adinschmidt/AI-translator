@@ -2,7 +2,7 @@
 
 Clique no ícone da extensão. As alterações são guardadas automaticamente. Escolha entre 12 idiomas da interface ou siga o navegador, independentemente do idioma de tradução. O tema pode ser claro, escuro ou do sistema.
 
-O modo básico oferece OpenAI, Anthropic e Google. O avançado oferece 11 fornecedores e guarda chave, modelo, endpoint e raciocínio por fornecedor. Cada modo mantém o seu idioma de destino, inicialmente inglês, e aceita idiomas personalizados. Guardar no modo básico repõe modelo e endpoint predefinidos do fornecedor.
+O modo básico oferece OpenAI, Anthropic e Google. O avançado oferece 13 fornecedores e guarda chave, modelo, endpoint e raciocínio por fornecedor. Cada modo mantém o seu idioma de destino, inicialmente inglês, e aceita idiomas personalizados. Guardar no modo básico repõe modelo e endpoint predefinidos do fornecedor. O Cloudflare AI Gateway mantém o endpoint porque este contém o ID da sua conta.
 
 **Atualizar modelos** consulta o fornecedor; mudar fornecedor, chave ou endpoint também pode carregar a lista. Se falhar, surgem sugestões integradas. Pode filtrar ou escrever um ID. **Preencher predefinição** repõe o campo correspondente.
 

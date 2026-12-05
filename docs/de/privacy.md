@@ -2,7 +2,7 @@
 
 Aktualisiert am 20. September 2026.
 
-Die Erweiterung hat keinen vom Entwickler betriebenen Übersetzungsserver oder Analysedienst. Sie sendet ausgewählten Text oder Seitenbereiche und Anweisungen direkt an den eingestellten Endpunkt. Entfernte Anbieter verarbeiten Daten nach ihren Richtlinien; OpenRouter kann sie weiterleiten. Modellabfragen können deinen Schlüssel übertragen, ohne dass eine Übersetzung startet.
+Die Erweiterung hat keinen vom Entwickler betriebenen Übersetzungsserver oder Analysedienst. Sie sendet ausgewählten Text oder Seitenbereiche und Anweisungen direkt an den eingestellten Endpunkt. Entfernte Anbieter verarbeiten Daten nach ihren Richtlinien; OpenRouter, Cloudflare AI Gateway und NanoGPT können sie weiterleiten. Modellabfragen können deinen Schlüssel übertragen, ohne dass eine Übersetzung startet.
 
 Schlüssel und Einstellungen liegen in `chrome.storage.sync`. Der Browser kann sie auf andere angemeldete Geräte kopieren. Das ist weder ausschließlich lokaler Speicher noch ein separater Geheimnisspeicher. Es gibt keinen dauerhaften Übersetzungsverlauf, aber Ergebnisse bleiben in Seiten, Fenstern und temporärem Arbeitsspeicher.
 

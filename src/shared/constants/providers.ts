@@ -20,6 +20,8 @@ export const PROVIDERS = [
     "groq",
     "grok",
     "openrouter",
+    "cloudflare",
+    "nanogpt",
     "deepseek",
     "mistral",
     "qwen",
@@ -36,6 +38,8 @@ export const PROVIDER_DISPLAY_NAMES: Record<Provider, string> = {
     groq: "Groq",
     grok: "Grok (xAI)",
     openrouter: "OpenRouter",
+    cloudflare: "Cloudflare AI Gateway",
+    nanogpt: "NanoGPT",
     deepseek: "DeepSeek",
     mistral: "Mistral AI",
     qwen: "Qwen (Alibaba)",
@@ -72,6 +76,15 @@ export const PROVIDER_DEFAULTS = {
     openrouter: {
         apiEndpoint: "https://openrouter.ai/api/v1/chat/completions",
         modelName: "openrouter/auto",
+    },
+    cloudflare: {
+        // Account-specific; built by buildCloudflareEndpoint().
+        apiEndpoint: "",
+        modelName: "openai/gpt-6-luna",
+    },
+    nanogpt: {
+        apiEndpoint: "https://api.nano-gpt.com/api/v1/chat/completions",
+        modelName: "openai/gpt-6-luna",
     },
     deepseek: {
         apiEndpoint: "https://api.deepseek.com/v1/chat/completions",

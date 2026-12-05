@@ -1,6 +1,6 @@
 # Fournisseurs et clés API
 
-Le mode simple propose OpenAI, Anthropic et Google. Le mode avancé propose les 11 fournisseurs. Choisissez-en un et saisissez sa clé ; Ollama n'en exige pas. Les paramètres sont enregistrés automatiquement.
+Le mode simple propose OpenAI, Anthropic et Google. Le mode avancé propose les 13 fournisseurs. Choisissez-en un et saisissez sa clé ; Ollama n'en exige pas. Les paramètres sont enregistrés automatiquement.
 
 Ces valeurs intégrées ne garantissent pas la disponibilité. Actualisez les modèles pour consulter le catalogue ; en cas d'échec, des suggestions s'affichent. Vous pouvez saisir un ID personnalisé. Les boutons de valeur par défaut rétablissent leur champ. Clés et requêtes sont envoyées à l'endpoint configuré.
 
@@ -12,6 +12,8 @@ Ces valeurs intégrées ne garantissent pas la disponibilité. Actualisez les mo
 | Groq | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/keys) |
 | Grok / xAI | `https://api.x.ai/v1/chat/completions` | `grok-4.6` | [Grok / xAI](https://console.x.ai/api-keys) |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `openrouter/auto` | [OpenRouter](https://openrouter.ai/keys) |
+| Cloudflare AI Gateway | `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1/chat/completions` | `openai/gpt-6-luna` | [Cloudflare](https://dash.cloudflare.com/profile/api-tokens) |
+| NanoGPT | `https://api.nano-gpt.com/api/v1/chat/completions` | `openai/gpt-6-luna` | [NanoGPT](https://nano-gpt.com/api) |
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-flash` | [DeepSeek](https://platform.deepseek.com/api_keys) |
 | Mistral AI | `https://api.mistral.ai/v1/chat/completions` | `mistral-small-latest` | [Mistral AI](https://console.mistral.ai/api-keys) |
 | Qwen / Alibaba | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen3.8-flash` | [Qwen / Alibaba](https://dashscope.console.aliyun.com/apiKey) |
@@ -19,6 +21,8 @@ Ces valeurs intégrées ne garantissent pas la disponibilité. Actualisez les mo
 | Ollama | `http://localhost:11434` | `qwen3.5:4b` | [Ollama](https://ollama.com/download) |
 
 Les services compatibles OpenAI utilisent Chat Completions. Le raisonnement est facultatif et dépend du modèle. L'extension ne fixe pas de plafond de tokens de sortie. Voir [Paramètres](/fr/settings).
+
+Pour Cloudflare AI Gateway, saisissez l'ID de compte et un jeton API avec les autorisations Workers AI (lecture) et AI Gateway (lecture et modification). L'extension crée l'endpoint à partir de cet ID et utilise la passerelle `default`. Les modèles tiers exigent des crédits Unified Billing ou une clé de fournisseur enregistrée dans la passerelle.
 
 ## Ollama
 

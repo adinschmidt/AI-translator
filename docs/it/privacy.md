@@ -2,7 +2,7 @@
 
 Aggiornato il 20 settembre 2026.
 
-L'estensione non usa server di traduzione o servizi analitici del suo sviluppatore. Invia testo selezionato o regioni della pagina e istruzioni all'endpoint configurato. I fornitori remoti applicano le proprie politiche; OpenRouter può inoltrare le richieste. Anche la ricerca di modelli può inviare la chiave senza avviare traduzioni.
+L'estensione non usa server di traduzione o servizi analitici del suo sviluppatore. Invia testo selezionato o regioni della pagina e istruzioni all'endpoint configurato. I fornitori remoti applicano le proprie politiche; OpenRouter, Cloudflare AI Gateway e NanoGPT possono inoltrare le richieste. Anche la ricerca di modelli può inviare la chiave senza avviare traduzioni.
 
 Chiavi e impostazioni usano `chrome.storage.sync`: il browser può copiarle su altri dispositivi. Non è archiviazione esclusivamente locale né una cassaforte separata. Non esiste una cronologia persistente delle traduzioni, ma risultati restano nella pagina, nelle finestre e nella memoria temporanea.
 

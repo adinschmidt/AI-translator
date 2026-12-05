@@ -2,7 +2,7 @@
 
 Klicke auf das Erweiterungssymbol. Änderungen werden automatisch gespeichert. Die Oberflächensprache ist unabhängig von der Zielsprache; wähle eine von 12 Sprachen oder die Browsersprache. Das Design kann hell, dunkel oder systemabhängig sein.
 
-Der Basismodus bietet OpenAI, Anthropic und Google. Der erweiterte Modus bietet 11 Anbieter und speichert Schlüssel, Modell, Endpunkt und Reasoning je Anbieter. Beide Modi behalten eine eigene Zielsprache, anfangs Englisch, und erlauben freie Spracheingaben. Speichern im Basismodus setzt Modell und Endpunkt des Anbieters auf die Standardwerte zurück.
+Der Basismodus bietet OpenAI, Anthropic und Google. Der erweiterte Modus bietet 13 Anbieter und speichert Schlüssel, Modell, Endpunkt und Reasoning je Anbieter. Beide Modi behalten eine eigene Zielsprache, anfangs Englisch, und erlauben freie Spracheingaben. Speichern im Basismodus setzt Modell und Endpunkt des Anbieters auf die Standardwerte zurück. Cloudflare AI Gateway behält seinen Endpunkt, weil er deine Konto-ID enthält.
 
 **Modelle aktualisieren** fragt den Anbieter ab. Auch Änderungen an Anbieter, Schlüssel oder Endpunkt können die Liste laden. Bei Fehlern erscheinen integrierte Vorschläge. Du kannst filtern oder eine Modell-ID eingeben. **Standardwert einsetzen** setzt das jeweilige Feld zurück.
 

@@ -3,6 +3,7 @@ import { generateText, streamText } from "ai";
 import type { OpenAIProviderSettings } from "@ai-sdk/openai";
 import { resolveProviderModel } from "./provider-model";
 import { PROVIDER_DEFAULTS, type Provider, type ReasoningLevel } from "../shared/constants/providers";
+import { buildCloudflareEndpoint, buildProviderModelsUrl, parseCloudflareAccountId } from "../shared/provider-behavior";
 import { resolveEffectiveProviderSettings } from "../shared/translation-profile";
 
 type ProviderFetch = NonNullable<OpenAIProviderSettings["fetch"]>;
@@ -35,9 +36,9 @@ async function captureRequest(provider: Provider, modelName: string, reasoning?:
 
 describe("translation provider requests", () => {
     test("recommended models send economical reasoning settings without output caps", async () => {
-        for (const provider of ["openai", "groq", "grok", "cerebras", "ollama"] as const) {
+        for (const provider of ["openai", "nanogpt", "groq", "grok", "cerebras", "ollama"] as const) {
             const request = await captureRequest(provider, PROVIDER_DEFAULTS[provider].modelName);
-            expect(request.reasoning_effort).toBe(provider === "openai" || provider === "ollama" ? "none" : "low");
+            expect(request.reasoning_effort).toBe(["openai", "nanogpt", "ollama"].includes(provider) ? "none" : "low");
             expect(request.max_tokens).toBeUndefined();
             expect(request.max_completion_tokens).toBeUndefined();
         }
@@ -72,6 +73,30 @@ describe("translation provider requests", () => {
         expect(auto.provider).toEqual({ max_price: { prompt: 1, completion: 5 } });
         const selected = await captureRequest("openrouter", "anthropic/claude-sonnet-5");
         expect(selected.provider).toBeUndefined();
+    });
+
+    test("Cloudflare uses the account endpoint for Basic requests and model discovery", async () => {
+        const apiEndpoint = buildCloudflareEndpoint(" abc123 ");
+        expect(parseCloudflareAccountId(apiEndpoint)).toBe("abc123");
+        const settings = resolveEffectiveProviderSettings({ apiType: "cloudflare", providerSettings: {
+            cloudflare: { apiKey: "key", apiEndpoint, modelName: "" },
+        } }, "basic");
+
+        let request: Request | undefined;
+        const fetchMock = Object.assign(async (url: Parameters<ProviderFetch>[0], init?: Parameters<ProviderFetch>[1]) => {
+            request = new Request(url, init);
+            return Response.json({ choices: [{ index: 0, message: { role: "assistant", content: "Bonjour" }, finish_reason: "stop" }] });
+        }, { preconnect: globalThis.fetch.preconnect }) satisfies ProviderFetch;
+        const model = resolveProviderModel("cloudflare", settings.apiKey, settings.apiEndpoint, settings.modelName, fetchMock);
+        await generateText({ model, prompt: "Translate hello to French", maxRetries: 0 });
+        expect(request?.url).toBe("https://api.cloudflare.com/client/v4/accounts/abc123/ai/v1/chat/completions");
+        expect(request?.headers.get("authorization")).toBe("Bearer key");
+        expect(request?.headers.get("cf-aig-gateway-id")).toBe("default");
+        expect(await request?.json()).toMatchObject({ model: "openai/gpt-6-luna", reasoning_effort: "none" });
+
+        expect(buildProviderModelsUrl(apiEndpoint, "cloudflare")).toBe(
+            "https://api.cloudflare.com/client/v4/accounts/abc123/ai/models/search?format=openrouter",
+        );
     });
 
     test("Basic requests use current defaults even with a saved older model", () => {

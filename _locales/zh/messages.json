@@ -203,6 +203,12 @@
     "optionsOllamaNoteHtml": {
         "message": "<strong>注意：</strong> Ollama 可能需要以 <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> 启动，以允许来自 Chrome 扩展程序的请求。"
     },
+    "optionsCloudflareAccountIdLabel": {
+        "message": "Cloudflare 账户 ID"
+    },
+    "optionsCloudflareAccountIdHelp": {
+        "message": "可在 Cloudflare 控制台中找到，用于生成端点 URL。"
+    },
     "optionsApiEndpointLabel": {
         "message": "API 端点 URL"
     },

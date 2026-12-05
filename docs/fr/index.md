@@ -39,6 +39,8 @@ features:
     <a class="provider-badge" href="/AI-translator/fr/providers">Groq</a>
     <a class="provider-badge" href="/AI-translator/fr/providers">Grok</a>
     <a class="provider-badge" href="/AI-translator/fr/providers">OpenRouter</a>
+    <a class="provider-badge" href="/AI-translator/fr/providers">Cloudflare AI Gateway</a>
+    <a class="provider-badge" href="/AI-translator/fr/providers">NanoGPT</a>
     <a class="provider-badge" href="/AI-translator/fr/providers">DeepSeek</a>
     <a class="provider-badge" href="/AI-translator/fr/providers">Mistral</a>
     <a class="provider-badge" href="/AI-translator/fr/providers">Qwen</a>

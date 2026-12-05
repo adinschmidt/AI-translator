@@ -203,6 +203,12 @@
     "optionsOllamaNoteHtml": {
         "message": "<strong>नोट:</strong> Chrome एक्सटेंशन से अनुरोधों को अनुमति देने के लिए Ollama को <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> से प्रारंभ करने की आवश्यकता हो सकती है।"
     },
+    "optionsCloudflareAccountIdLabel": {
+        "message": "Cloudflare अकाउंट ID"
+    },
+    "optionsCloudflareAccountIdHelp": {
+        "message": "यह Cloudflare डैशबोर्ड में मिलेगा। इसी से आपका एंडपॉइंट URL बनता है।"
+    },
     "optionsApiEndpointLabel": {
         "message": "API एंडपॉइंट URL"
     },

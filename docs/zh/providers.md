@@ -1,6 +1,6 @@
 # 提供商和 API 密钥
 
-基本模式提供 OpenAI、Anthropic 和 Google，高级模式支持全部 11 个提供商。选择提供商并输入密钥；Ollama 无需密钥。设置自动保存。
+基本模式提供 OpenAI、Anthropic 和 Google，高级模式支持全部 13 个提供商。选择提供商并输入密钥；Ollama 无需密钥。设置自动保存。
 
 以下是内置默认值，不保证模型当前可用。刷新模型可获取提供商目录，失败时显示内置建议。也可以输入自定义 ID。默认值按钮只恢复对应字段。密钥和请求会发送到配置的端点。
 
@@ -12,6 +12,8 @@
 | Groq | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/keys) |
 | Grok / xAI | `https://api.x.ai/v1/chat/completions` | `grok-4.6` | [Grok / xAI](https://console.x.ai/api-keys) |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `openrouter/auto` | [OpenRouter](https://openrouter.ai/keys) |
+| Cloudflare AI Gateway | `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1/chat/completions` | `openai/gpt-6-luna` | [Cloudflare](https://dash.cloudflare.com/profile/api-tokens) |
+| NanoGPT | `https://api.nano-gpt.com/api/v1/chat/completions` | `openai/gpt-6-luna` | [NanoGPT](https://nano-gpt.com/api) |
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-flash` | [DeepSeek](https://platform.deepseek.com/api_keys) |
 | Mistral AI | `https://api.mistral.ai/v1/chat/completions` | `mistral-small-latest` | [Mistral AI](https://console.mistral.ai/api-keys) |
 | Qwen / Alibaba | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen3.8-flash` | [Qwen / Alibaba](https://dashscope.console.aliyun.com/apiKey) |
@@ -19,6 +21,8 @@
 | Ollama | `http://localhost:11434` | `qwen3.5:4b` | [Ollama](https://ollama.com/download) |
 
 OpenAI 兼容服务使用 Chat Completions。推理覆盖是可选设置，支持情况取决于模型。扩展不设置输出 token 上限。详见[设置](/zh/settings)。
+
+使用 Cloudflare AI Gateway 时，请输入账户 ID，以及具有 Workers AI（读取）和 AI Gateway（读取和编辑）权限的 API 令牌。扩展根据该 ID 生成端点，并使用 `default` 网关。第三方模型需要 Unified Billing 余额，或在网关中保存的提供商密钥。
 
 ## Ollama
 

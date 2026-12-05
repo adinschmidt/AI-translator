@@ -1,6 +1,6 @@
 # プロバイダーと API キー
 
-基本モードは OpenAI、Anthropic、Google、詳細モードは全 11 プロバイダーに対応します。プロバイダーを選びキーを入力してください。Ollama はキー不要です。設定は自動保存されます。
+基本モードは OpenAI、Anthropic、Google、詳細モードは全 13 プロバイダーに対応します。プロバイダーを選びキーを入力してください。Ollama はキー不要です。設定は自動保存されます。
 
 以下は組み込みの既定値で、利用可能性を保証しません。モデルを更新するとカタログを取得し、失敗時は候補を表示します。カスタム ID も入力できます。既定値ボタンは対応する欄を戻します。キーとリクエストは設定したエンドポイントに送信します。
 
@@ -12,6 +12,8 @@
 | Groq | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/keys) |
 | Grok / xAI | `https://api.x.ai/v1/chat/completions` | `grok-4.6` | [Grok / xAI](https://console.x.ai/api-keys) |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `openrouter/auto` | [OpenRouter](https://openrouter.ai/keys) |
+| Cloudflare AI Gateway | `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1/chat/completions` | `openai/gpt-6-luna` | [Cloudflare](https://dash.cloudflare.com/profile/api-tokens) |
+| NanoGPT | `https://api.nano-gpt.com/api/v1/chat/completions` | `openai/gpt-6-luna` | [NanoGPT](https://nano-gpt.com/api) |
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-flash` | [DeepSeek](https://platform.deepseek.com/api_keys) |
 | Mistral AI | `https://api.mistral.ai/v1/chat/completions` | `mistral-small-latest` | [Mistral AI](https://console.mistral.ai/api-keys) |
 | Qwen / Alibaba | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen3.8-flash` | [Qwen / Alibaba](https://dashscope.console.aliyun.com/apiKey) |
@@ -19,6 +21,8 @@
 | Ollama | `http://localhost:11434` | `qwen3.5:4b` | [Ollama](https://ollama.com/download) |
 
 OpenAI 互換サービスは Chat Completions を使用します。推論上書きは任意でモデルに依存します。拡張機能は出力トークン上限を設定しません。[設定](/ja/settings)を参照してください。
+
+Cloudflare AI Gateway では、アカウント ID と、Workers AI（読み取り）と AI Gateway（読み取りと編集）の権限を持つ API トークンを入力します。拡張機能は ID からエンドポイントを作成し、`default` ゲートウェイを使用します。サードパーティのモデルには Unified Billing のクレジット、またはゲートウェイに保存したプロバイダーのキーが必要です。
 
 ## Ollama
 

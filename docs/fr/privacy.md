@@ -2,7 +2,7 @@
 
 Mise à jour le 20 septembre 2026.
 
-L'extension n'utilise aucun serveur de traduction ni service d'analyse du développeur. Elle envoie la sélection ou des régions de page et les instructions directement à l'endpoint configuré. Les fournisseurs distants traitent les données selon leurs politiques ; OpenRouter peut les transmettre à d'autres fournisseurs. La recherche de modèles peut envoyer votre clé sans qu'une traduction soit lancée.
+L'extension n'utilise aucun serveur de traduction ni service d'analyse du développeur. Elle envoie la sélection ou des régions de page et les instructions directement à l'endpoint configuré. Les fournisseurs distants traitent les données selon leurs politiques ; OpenRouter, Cloudflare AI Gateway et NanoGPT peuvent les transmettre à d'autres fournisseurs. La recherche de modèles peut envoyer votre clé sans qu'une traduction soit lancée.
 
 Clés et paramètres utilisent `chrome.storage.sync` et peuvent être copiés sur d'autres appareils par le navigateur. Ce stockage n'est pas exclusivement local ni un coffre-fort distinct. Aucun historique persistant de traduction n'est enregistré, mais les résultats restent dans la page, les fenêtres et la mémoire temporaire.
 

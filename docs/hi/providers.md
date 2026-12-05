@@ -1,6 +1,6 @@
 # प्रदाता और एपीआई कुंजी
 
-बेसिक मोड में OpenAI, Anthropic और Google हैं। एडवांस्ड मोड में सभी 11 प्रदाता हैं। प्रदाता चुनकर कुंजी डालें; Ollama को कुंजी नहीं चाहिए। सेटिंग्स अपने आप सेव होती हैं।
+बेसिक मोड में OpenAI, Anthropic और Google हैं। एडवांस्ड मोड में सभी 13 प्रदाता हैं। प्रदाता चुनकर कुंजी डालें; Ollama को कुंजी नहीं चाहिए। सेटिंग्स अपने आप सेव होती हैं।
 
 ये अंतर्निहित मान हैं, उपलब्धता की गारंटी नहीं। सूची के लिए मॉडल रिफ़्रेश करें; विफल होने पर सुझाव दिखते हैं। कस्टम ID भी लिख सकते हैं। डिफ़ॉल्ट बटन संबंधित फ़ील्ड लौटाता है। कुंजियाँ और अनुरोध चुने एंडपॉइंट को भेजे जाते हैं।
 
@@ -12,6 +12,8 @@
 | Groq | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/keys) |
 | Grok / xAI | `https://api.x.ai/v1/chat/completions` | `grok-4.6` | [Grok / xAI](https://console.x.ai/api-keys) |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `openrouter/auto` | [OpenRouter](https://openrouter.ai/keys) |
+| Cloudflare AI Gateway | `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1/chat/completions` | `openai/gpt-6-luna` | [Cloudflare](https://dash.cloudflare.com/profile/api-tokens) |
+| NanoGPT | `https://api.nano-gpt.com/api/v1/chat/completions` | `openai/gpt-6-luna` | [NanoGPT](https://nano-gpt.com/api) |
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-flash` | [DeepSeek](https://platform.deepseek.com/api_keys) |
 | Mistral AI | `https://api.mistral.ai/v1/chat/completions` | `mistral-small-latest` | [Mistral AI](https://console.mistral.ai/api-keys) |
 | Qwen / Alibaba | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen3.8-flash` | [Qwen / Alibaba](https://dashscope.console.aliyun.com/apiKey) |
@@ -19,6 +21,8 @@
 | Ollama | `http://localhost:11434` | `qwen3.5:4b` | [Ollama](https://ollama.com/download) |
 
 OpenAI-संगत सेवाएँ Chat Completions इस्तेमाल करती हैं। रीजनिंग ओवरराइड वैकल्पिक है और मॉडल पर निर्भर है। एक्सटेंशन आउटपुट टोकन सीमा नहीं लगाता। [सेटिंग्स](/hi/settings) देखें।
+
+Cloudflare AI Gateway के लिए अकाउंट ID और ऐसा API टोकन डालें जिसमें Workers AI (पढ़ना) और AI Gateway (पढ़ना और संपादन) की अनुमति हो। एक्सटेंशन ID से एंडपॉइंट बनाता है और `default` गेटवे इस्तेमाल करता है। थर्ड-पार्टी मॉडल के लिए Unified Billing क्रेडिट या गेटवे में सेव प्रदाता कुंजी चाहिए।
 
 ## Ollama
 

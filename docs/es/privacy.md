@@ -2,7 +2,7 @@
 
 Actualizado el 20 de septiembre de 2026.
 
-La extensión no tiene un servidor de traducción ni analítica del desarrollador. Envía texto seleccionado o regiones de la página e instrucciones directamente al endpoint configurado. Los proveedores remotos procesan esos datos según sus políticas; OpenRouter puede reenviarlos. Consultar modelos también envía solicitudes, posiblemente con tu clave, sin iniciar una traducción.
+La extensión no tiene un servidor de traducción ni analítica del desarrollador. Envía texto seleccionado o regiones de la página e instrucciones directamente al endpoint configurado. Los proveedores remotos procesan esos datos según sus políticas; OpenRouter, Cloudflare AI Gateway y NanoGPT pueden reenviarlos. Consultar modelos también envía solicitudes, posiblemente con tu clave, sin iniciar una traducción.
 
 Las claves y ajustes usan `chrome.storage.sync`; el servicio del navegador puede copiarlos a otros dispositivos. No es almacenamiento exclusivamente local ni una caja fuerte independiente. No hay historial persistente de traducciones, pero los resultados permanecen en la página, ventanas y memoria temporal.
 

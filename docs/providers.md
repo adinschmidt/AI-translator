@@ -51,6 +51,23 @@ OpenAI-compatible services use Chat Completions. The extension does not impose a
 - Default endpoint: `https://openrouter.ai/api/v1/chat/completions`
 - Default model: `openrouter/auto`
 
+## Cloudflare AI Gateway
+
+- Create an API token: [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens) with the account permissions **Workers AI: Read**, **AI Gateway: Read**, and **AI Gateway: Edit**
+- Find your account ID: [Cloudflare's guide](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/)
+- Endpoint: `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1/chat/completions`
+- Default model: `openai/gpt-6-luna`
+
+Enter the token as the API key and fill in **Cloudflare account ID**. The extension builds the endpoint from the ID, so there is no shared default endpoint.
+
+Requests go through the gateway named `default`, which Cloudflare creates on first use. Third-party models such as `openai/gpt-6-luna` need Cloudflare Unified Billing credits or a provider key stored in the gateway under the `default` alias. **Refresh models** lists Workers AI models, whose IDs start with `@cf/`, plus a few third-party suggestions. Enter any other ID from the [model catalog](https://developers.cloudflare.com/ai/models/) by hand.
+
+## NanoGPT
+
+- Create a key: [nano-gpt.com/api](https://nano-gpt.com/api)
+- Default endpoint: `https://api.nano-gpt.com/api/v1/chat/completions`
+- Default model: `openai/gpt-6-luna`
+
 ## DeepSeek
 
 - Create a key: [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys)
@@ -93,10 +110,10 @@ If Ollama rejects requests from your extension, configure `OLLAMA_ORIGINS` for t
 
 ## Translation defaults
 
-Recommended models use economical reasoning settings when no Advanced override is enabled: `none` for OpenAI Luna and Ollama Qwen, thinking disabled for DeepSeek Flash and Qwen 3.8 Flash, and `low` for GPT-OSS on Groq/Cerebras and Grok 4.6. Other models retain provider defaults. Anthropic and Google retain their provider defaults. An explicit Advanced override takes precedence; Qwen Flash exposes on/off thinking rather than distinct effort levels. Grok 4.6 and GPT-OSS do not support `none`.
+Recommended models use economical reasoning settings when no Advanced override is enabled: `none` for OpenAI Luna (including through Cloudflare AI Gateway and NanoGPT) and Ollama Qwen, thinking disabled for DeepSeek Flash and Qwen 3.8 Flash, and `low` for GPT-OSS on Groq/Cerebras and Grok 4.6. Other models retain provider defaults. Anthropic and Google retain their provider defaults. An explicit Advanced override takes precedence; Qwen Flash exposes on/off thinking rather than distinct effort levels. Grok 4.6 and GPT-OSS do not support `none`.
 
 OpenRouter automatic routing is capped at **$1 per million input tokens and $5 per million output tokens**. This is a token-rate ceiling, not a per-request or monthly budget. If no eligible endpoint fits, the request fails. Explicit model selections have no extension-imposed price ceiling.
 
 Basic mode uses the current built-in model and endpoint. Existing Advanced model selections remain saved; use **Use default** to switch to a new recommendation. Ollama users must install the new model with `ollama pull qwen3.5:4b`. Its download is about 3.4 GB and runtime memory requirements are higher.
 
-These defaults follow provider catalogs checked on September 20, 2026. They are not a translation benchmark ranking. For cheaper alternatives, try `gemini-3.1-flash-lite`, Groq's `openai/gpt-oss-20b`, or `qwen3.7-flash`; check their reasoning settings and your provider's current prices.
+These defaults follow provider catalogs checked on September 20, 2026, and December 4, 2026 for Cloudflare AI Gateway and NanoGPT. They are not a translation benchmark ranking. For cheaper alternatives, try `gemini-3.1-flash-lite`, Groq's `openai/gpt-oss-20b`, or `qwen3.7-flash`; check their reasoning settings and your provider's current prices.

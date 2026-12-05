@@ -15,8 +15,10 @@ import {
 } from "../shared/constants/providers";
 import {
     MODEL_FETCHABLE_PROVIDERS,
+    buildCloudflareEndpoint,
     buildProviderModelsUrl,
     normalizeProviderModelList,
+    parseCloudflareAccountId,
     parseProviderModels,
     providerRequiresModelApiKey,
     resolveProviderFallbackModels,
@@ -145,6 +147,10 @@ const redactSensitiveDataInput = document.getElementById(
 const apiKeyContainer = document
     .getElementById("api-key")
     ?.closest(".row") as HTMLElement;
+// Basic and Advanced each have a field; both edit the account ID inside apiEndpointInput.
+const cloudflareAccountIdInputs = Array.from(
+    document.querySelectorAll<HTMLInputElement>(".cloudflare-account-id"),
+);
 const modelNameContainer = document.getElementById("model-name-container") as HTMLElement;
 const providerKeyDocsLink = document.getElementById(
     "provider-key-docs-link",
@@ -162,6 +168,8 @@ const PROVIDER_DOC_ANCHORS: Record<Provider, string> = {
     groq: "groq",
     grok: "grok-xai",
     openrouter: "openrouter",
+    cloudflare: "cloudflare-ai-gateway",
+    nanogpt: "nanogpt",
     deepseek: "deepseek",
     mistral: "mistral-ai",
     qwen: "qwen-alibaba-dashscope",
@@ -948,6 +956,15 @@ function updateProviderDocsLink(provider: string): void {
     providerKeyDocsLink.href = `${getDocsUrl("/providers")}#${anchor}`;
 }
 
+function syncCloudflareAccountIdInputs(): void {
+    const accountId = parseCloudflareAccountId(apiEndpointInput.value);
+    for (const input of cloudflareAccountIdInputs) {
+        if (input !== document.activeElement) {
+            input.value = accountId;
+        }
+    }
+}
+
 function updateProviderUI(provider: string): void {
     updateProviderDocsLink(provider);
 
@@ -965,6 +982,14 @@ function updateProviderUI(provider: string): void {
     if (apiKeyContainer) {
         apiKeyContainer.classList.toggle("hidden", isOllama || isBasicMode);
     }
+
+    for (const input of cloudflareAccountIdInputs) {
+        input.closest(".row")?.classList.toggle("hidden", safeProvider !== "cloudflare");
+    }
+    fillDefaultEndpointButton.classList.toggle(
+        "hidden",
+        !PROVIDER_DEFAULTS[safeProvider].apiEndpoint,
+    );
 
     if (ollamaModelNote) {
         ollamaModelNote.classList.toggle("hidden", !isOllama || isBasicMode);
@@ -1001,7 +1026,7 @@ function updateRefreshModelsButtonState(): void {
 
     refreshModelsButton.style.display = "";
 
-    if (provider === "openrouter" || provider === "ollama") {
+    if (!providerRequiresModelApiKey(provider)) {
         refreshModelsButton.disabled = false;
         return;
     }
@@ -1249,6 +1274,7 @@ function applyProviderToForm(provider: string): void {
 
     apiKeyInput.value = settings.apiKey || "";
     apiEndpointInput.value = settings.apiEndpoint || "";
+    syncCloudflareAccountIdInputs();
     modelNameInput.value = normalizedModelName || settings.modelName || "";
     reasoningOverrideInput.checked = settings.reasoningOverride === true;
     reasoningLevelSelect.value = settings.reasoningLevel || "low";
@@ -1312,7 +1338,8 @@ async function saveSetting(): Promise<void> {
         providerSettings[provider] = {
             ...providerSettings[provider],
             apiKey,
-            apiEndpoint: defaults.apiEndpoint,
+            // Cloudflare has no default endpoint; keep the account-specific one.
+            apiEndpoint: defaults.apiEndpoint || apiEndpointInput.value.trim(),
             modelName: defaults.modelName,
             translationInstructions,
         };
@@ -1732,6 +1759,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (apiEndpointInput) {
         apiEndpointInput.addEventListener("input", () => {
+            syncCloudflareAccountIdInputs();
             autoSaveSetting();
             if (settingsMode === SETTINGS_MODE_ADVANCED) {
                 const provider = apiTypeSelect.value as Provider;
@@ -1753,6 +1781,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             void refreshModelOptionsForProvider(provider, true);
         });
         console.log("options.ts: Auto-save listener added to api-endpoint input.");
+    }
+
+    for (const input of cloudflareAccountIdInputs) {
+        input.addEventListener("input", () => {
+            apiEndpointInput.value = buildCloudflareEndpoint(input.value);
+            apiEndpointInput.dispatchEvent(new Event("input"));
+        });
+        input.addEventListener("change", () => {
+            apiEndpointInput.dispatchEvent(new Event("change"));
+        });
     }
 
     reasoningOverrideInput.addEventListener("change", () => {

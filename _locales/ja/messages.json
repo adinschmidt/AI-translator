@@ -203,6 +203,12 @@
     "optionsOllamaNoteHtml": {
         "message": "<strong>注:</strong> Chrome 拡張機能からのリクエストを許可するには、<code>OLLAMA_ORIGINS=\"*\" ollama serve</code> で Ollama を起動する必要がある場合があります。"
     },
+    "optionsCloudflareAccountIdLabel": {
+        "message": "Cloudflare アカウント ID"
+    },
+    "optionsCloudflareAccountIdHelp": {
+        "message": "Cloudflare ダッシュボードで確認できます。エンドポイント URL の作成に使います。"
+    },
     "optionsApiEndpointLabel": {
         "message": "APIエンドポイントURL"
     },

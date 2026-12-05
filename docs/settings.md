@@ -10,7 +10,7 @@ Choose the interface language independently of the translation language. The def
 
 Basic mode offers OpenAI, Anthropic, and Google with built-in endpoints and models. Enter your key and choose a target language, including **Custom…** for a language you type yourself. The initial target is English.
 
-Advanced mode offers all 11 [providers](/providers). API keys, endpoints, models, and reasoning overrides are saved per provider. Basic and Advanced modes keep separate target languages. Saving in Basic mode restores the selected provider's default model and endpoint.
+Advanced mode offers all 13 [providers](/providers). API keys, endpoints, models, and reasoning overrides are saved per provider. Basic and Advanced modes keep separate target languages. Saving in Basic mode restores the selected provider's default model and endpoint. Cloudflare AI Gateway keeps its endpoint because it contains your account ID.
 
 Use **Refresh models** to request the provider's current model list. Lists can also load when you switch providers or change credentials or endpoints. If discovery fails, the extension shows built-in suggestions. You can filter the list or type a custom model name. **Use default** beside a field resets that field to its built-in value.
 

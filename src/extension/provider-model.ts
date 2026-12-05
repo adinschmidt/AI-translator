@@ -28,6 +28,8 @@ function prepareRequest(
             case "deepseek":
             case "qwen":
             case "ollama":
+            case "cloudflare":
+            case "nanogpt":
                 request.reasoning_effort = "none";
                 break;
             case "groq":

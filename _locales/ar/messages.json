@@ -203,6 +203,12 @@
     "optionsOllamaNoteHtml": {
         "message": "<strong>ملاحظة:</strong> قد يلزم بدء تشغيل Ollama بـ <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> للسماح بالطلبات من ملحقات Chrome."
     },
+    "optionsCloudflareAccountIdLabel": {
+        "message": "معرّف حساب Cloudflare"
+    },
+    "optionsCloudflareAccountIdHelp": {
+        "message": "ستجده في لوحة تحكم Cloudflare. يُستخدم لإنشاء عنوان URL لنقطة الاتصال."
+    },
     "optionsApiEndpointLabel": {
         "message": "رابط نقطة نهاية API"
     },

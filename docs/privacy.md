@@ -4,7 +4,7 @@ Last updated: September 20, 2026
 
 ## Requests and storage
 
-AI Translator has no developer-operated translation backend or analytics service. Translation requests go from your browser to the configured AI endpoint. They include selected text or page regions and translation instructions. Cloud providers process that content outside your device under their own retention and data-use policies. OpenRouter can forward requests to underlying providers.
+AI Translator has no developer-operated translation backend or analytics service. Translation requests go from your browser to the configured AI endpoint. They include selected text or page regions and translation instructions. Cloud providers process that content outside your device under their own retention and data-use policies. OpenRouter, Cloudflare AI Gateway, and NanoGPT can forward requests to underlying providers. Cloudflare AI Gateway can also log prompts and responses in your Cloudflare account, depending on the gateway's log settings.
 
 Options can request model lists when you select a provider, change credentials or endpoints, or click **Refresh models**. These requests may include your API key but do not require a translation action.
 

@@ -2,7 +2,7 @@
 
 Atualizado em 20 de setembro de 2026.
 
-A extensão não usa servidor de tradução nem serviço analítico do programador. Envia texto selecionado ou regiões da página e instruções diretamente ao endpoint configurado. Fornecedores remotos aplicam as suas políticas; OpenRouter pode encaminhar pedidos. A consulta de modelos também pode enviar a chave sem iniciar traduções.
+A extensão não usa servidor de tradução nem serviço analítico do programador. Envia texto selecionado ou regiões da página e instruções diretamente ao endpoint configurado. Fornecedores remotos aplicam as suas políticas; OpenRouter, Cloudflare AI Gateway e NanoGPT podem encaminhar pedidos. A consulta de modelos também pode enviar a chave sem iniciar traduções.
 
 Chaves e definições usam `chrome.storage.sync`; o navegador pode copiá-las para outros dispositivos. Não é armazenamento exclusivamente local nem um cofre separado. Não há histórico persistente de traduções, mas os resultados permanecem na página, nas janelas e na memória temporária.
 

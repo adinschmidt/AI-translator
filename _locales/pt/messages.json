@@ -203,6 +203,12 @@
     "optionsOllamaNoteHtml": {
         "message": "<strong>Nota:</strong> Ollama pode precisar ser iniciado com <code>OLLAMA_ORIGINS=\"*\" ollama serve</code> para permitir solicitações de extensões do Chrome."
     },
+    "optionsCloudflareAccountIdLabel": {
+        "message": "ID da conta Cloudflare"
+    },
+    "optionsCloudflareAccountIdHelp": {
+        "message": "Encontre-o no painel da Cloudflare. É usado para criar o URL do endpoint."
+    },
     "optionsApiEndpointLabel": {
         "message": "URL do endpoint da API"
     },

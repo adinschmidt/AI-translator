@@ -8,7 +8,7 @@ A Chrome and Firefox extension for translating selected text and webpage content
 
 - Selection translation through a context menu or inline button, with streaming popups and an option to keep multiple results open.
 - Full-page translation in batches, with progress and a Stop button.
-- Eleven providers, including local Ollama and OpenAI-compatible endpoints.
+- Thirteen providers, including local Ollama and OpenAI-compatible endpoints.
 - Basic settings for OpenAI, Anthropic, and Google. Advanced settings add custom models, endpoints, model discovery, and optional reasoning overrides.
 - Local language detection, configurable target languages, sensitive-data redaction, twelve interface languages, and light, dark, or system themes.
 

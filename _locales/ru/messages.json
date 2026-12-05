@@ -203,6 +203,12 @@
     "optionsOllamaNoteHtml": {
         "message": "<strong>Примечание:</strong> Возможно, потребуется запустить Ollama с помощью <code>OLLAMA_ORIGINS=\"*\" ollama serve</code>, чтобы разрешить запросы от расширений Chrome."
     },
+    "optionsCloudflareAccountIdLabel": {
+        "message": "ID аккаунта Cloudflare"
+    },
+    "optionsCloudflareAccountIdHelp": {
+        "message": "Его можно найти в панели управления Cloudflare. Из него формируется URL endpoint."
+    },
     "optionsApiEndpointLabel": {
         "message": "URL API endpoint"
     },
