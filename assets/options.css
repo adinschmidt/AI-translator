@@ -127,16 +127,34 @@ code {
 /* ── Page ── */
 
 .page {
-    max-width: 660px;
+    max-width: 728px;
     margin: 0 auto;
-    padding: 36px 24px 48px;
+    padding: 20px 24px 48px;
 }
 
+/* Stays in view so the mode switch and the save status are always visible. */
 .page-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 40;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+    margin-inline: -24px;
+    padding: 16px 24px 12px;
+    background: var(--canvas);
+}
+
+/* Rows fade out under the header instead of ending at a hard edge. */
+.page-header::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    height: 12px;
+    background: linear-gradient(to bottom, var(--canvas), transparent);
+    pointer-events: none;
 }
 
 /* The same mark as the Translate button the extension shows on pages. */
@@ -158,16 +176,20 @@ code {
 
 /* Each section is a quiet name above one card of rows. */
 .section {
-    margin-top: 24px;
+    margin-top: 28px;
+}
+
+.page-header + * > .section:first-child,
+.page-header + .section {
+    margin-top: 16px;
 }
 
 .section-title {
-    margin: 0 0 7px;
+    margin: 0 0 8px;
     padding-inline: 19px;
-    color: var(--mute);
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
-    line-height: 18px;
+    line-height: 20px;
 }
 
 .group {
@@ -193,7 +215,7 @@ code {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 /* ── Rows ── */
@@ -502,7 +524,7 @@ code {
 /* Technical values stay LTR and left-aligned on RTL pages, so the model field makes room for its chevron on the left. */
 [dir="rtl"] .combobox > .input {
     padding-right: 12px;
-    padding-left: 34px;
+    padding-left: 40px;
 }
 
 .model-options {
@@ -724,44 +746,28 @@ code {
     outline-offset: 2px;
 }
 
-/* ── Status toast ── */
+/* ── Save status ── */
 
-/* The same card as the page-translation toast in styles.css, centred under the settings column. */
-.status-toast {
-    position: fixed;
-    inset-block-end: 24px;
-    inset-inline: 0;
-    z-index: 50;
+/* Sits in the header, so it never covers a row. */
+.page-status {
     display: flex;
     align-items: center;
-    gap: 8px;
-    width: fit-content;
-    max-width: min(440px, calc(100vw - 32px));
-    margin-inline: auto;
-    padding-block: 11px;
-    padding-inline: 12px 16px;
-    border: 1px solid var(--rim-strong);
-    border-radius: 14px;
-    background: var(--float-surface);
-    box-shadow: var(--shadow-float);
-    color: var(--ink);
-    font-size: 13.5px;
-    font-weight: 600;
+    gap: 6px;
+    min-width: 0;
+    color: var(--mute);
+    font-size: 13px;
+    font-weight: 500;
     line-height: 20px;
+    overflow-wrap: anywhere;
     opacity: 0;
-    transform: translateY(4px);
-    pointer-events: none;
-    transition:
-        opacity 0.15s ease,
-        transform 0.15s ease;
+    transition: opacity 0.15s ease;
 }
 
-.status-toast.is-visible {
+.page-status.is-visible {
     opacity: 1;
-    transform: none;
 }
 
-.status-toast-icon {
+.page-status-icon {
     flex-shrink: 0;
     width: 16px;
     height: 16px;
@@ -769,7 +775,18 @@ code {
     mask: var(--icon-check) center / contain no-repeat;
 }
 
-.status-toast-error .status-toast-icon {
+/* An error can run long, so it takes its own line under the title. */
+.page-status.is-error {
+    flex-basis: 100%;
+    order: 1;
+    color: var(--bad);
+}
+
+.page-status.is-error:not(.is-visible) {
+    display: none;
+}
+
+.page-status.is-error .page-status-icon {
     background: var(--bad);
     mask-image: var(--icon-alert);
 }
@@ -778,12 +795,34 @@ code {
 
 @media (max-width: 560px) {
     .page {
-        padding: 20px 14px 40px;
+        padding: 8px 14px 40px;
+    }
+
+    .page-header {
+        gap: 8px 10px;
+        margin-inline: -14px;
+        padding: 10px 14px 8px;
+    }
+
+    .page-mark,
+    .page-mark svg {
+        width: 28px;
+        height: 28px;
     }
 
     .page-title {
-        font-size: 20px;
+        font-size: 19px;
         line-height: 26px;
+    }
+
+    /* Beside the title there is only room for the check mark. */
+    .page-status:not(.is-error) > span:last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     .page-header > .segmented {
@@ -822,7 +861,7 @@ code {
 }
 
 :lang(ar) .section-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 24px;
 }

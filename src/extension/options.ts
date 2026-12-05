@@ -1548,7 +1548,7 @@ async function saveSetting(): Promise<void> {
 let statusTimeout: ReturnType<typeof setTimeout> | null = null;
 function displayStatus(message: string, isError = false): void {
     statusMessageText.textContent = message;
-    statusMessage.classList.toggle("status-toast-error", isError);
+    statusMessage.classList.toggle("is-error", isError);
     statusMessage.classList.add("is-visible");
 
     if (statusTimeout) {

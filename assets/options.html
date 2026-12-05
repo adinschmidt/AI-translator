@@ -27,6 +27,15 @@
                     AI Translator Settings
                 </h1>
                 <div
+                    id="status-message"
+                    class="page-status"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <span class="page-status-icon" aria-hidden="true"></span>
+                    <span id="status-message-text"></span>
+                </div>
+                <div
                     class="segmented"
                     role="radiogroup"
                     aria-label="Settings mode"
@@ -846,11 +855,6 @@
                 ></a>
             </footer>
         </main>
-
-        <div id="status-message" class="status-toast" role="status" aria-live="polite">
-            <span class="status-toast-icon" aria-hidden="true"></span>
-            <span id="status-message-text"></span>
-        </div>
 
         <script src="options.js"></script>
     </body>

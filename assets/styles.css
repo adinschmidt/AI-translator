@@ -300,7 +300,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--ait-line) transparent;
+    scrollbar-color: color-mix(in srgb, var(--ait-ink) 32%, transparent) transparent;
 }
 
 /* Fades the last lines while more text sits below the fold. */
@@ -396,6 +396,11 @@
     text-align: left;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    /* Scrolls on its own, so the message above stays in view. */
+    max-height: 220px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ait-ink) 32%, transparent) transparent;
 }
 
 /* A notch on the edge facing the selection ties the popup to the text it translates. */
@@ -533,7 +538,9 @@
 
 #translation-loading-indicator .ai-translator-progress-detail {
     display: block;
-    margin-block-start: 2px;
+    /* Runs under the close button, to the toast's full width. */
+    margin-block-start: 6px;
+    margin-inline-end: -36px;
     color: var(--ait-ink);
     font-weight: 400;
     /* The reason often ends in a URL the reader needs, so it wraps instead of truncating. */
