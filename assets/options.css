@@ -329,6 +329,7 @@ div[data-settings-mode] > .section:first-child {
     color: var(--mute);
     font-size: 13px;
     line-height: 19px;
+    text-wrap: pretty;
 }
 
 .row-stack > .input + .help {
@@ -529,11 +530,10 @@ div[data-settings-mode] > .section:first-child {
     pointer-events: none;
 }
 
-/* The model name stays LTR but starts at the right edge like every other value, clear of the chevron on the left. */
+/* Technical values stay LTR and left-aligned on RTL pages, so the model field makes room for its chevron on the left. */
 [dir="rtl"] .combobox > .input {
     padding-right: 12px;
-    padding-left: 34px;
-    text-align: right;
+    padding-left: 40px;
 }
 
 .model-options {
@@ -808,7 +808,7 @@ div[data-settings-mode] > .section:first-child {
     }
 
     .page-header {
-        gap: 8px 10px;
+        gap: 8px;
         margin-inline: -14px;
         padding: 10px 14px;
     }
@@ -819,24 +819,30 @@ div[data-settings-mode] > .section:first-child {
     }
 
     .page-title {
-        font-size: 18px;
+        font-size: 17px;
         line-height: 24px;
+    }
+
+    .page-header .segmented-option > span {
+        padding: 0 10px;
     }
 
     .page-header > .segmented {
         margin-inline-start: auto;
     }
 
-    /* For a moment the save status stands where the title is. */
-    .page-status:not(.is-error) {
-        position: absolute;
-        inset-block-start: 10px;
-        inset-inline-start: 14px;
-        height: 36px;
+    .page-title {
+        white-space: nowrap;
     }
 
-    .page-header:has(.page-status.is-visible:not(.is-error)) .page-title {
-        visibility: hidden;
+    /* Beside the title there is only room for the check mark. */
+    .page-status:not(.is-error) > span:last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     .row-control {

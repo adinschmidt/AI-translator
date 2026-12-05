@@ -331,8 +331,8 @@
 }
 
 .translation-popup-extension.popup-state-error .translation-popup-content {
-    font-size: 15px;
-    line-height: 23px;
+    font-size: 14px;
+    line-height: 22px;
 }
 
 /* Right-to-left scripts read small at Latin sizes. */
@@ -542,7 +542,10 @@
     margin-block-start: 6px;
     margin-inline-end: -36px;
     color: var(--ait-ink);
+    /* The same size as an error message in the popup. */
+    font-size: 14px;
     font-weight: 400;
+    line-height: 22px;
     /* The reason often ends in a URL the reader needs, so it wraps instead of truncating. */
     max-height: 40vh;
     overflow-y: auto;
