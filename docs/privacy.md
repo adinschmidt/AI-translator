@@ -1,6 +1,6 @@
 # Privacy policy for AI Translator
 
-Last updated: September 20, 2026
+Last updated: December 22, 2026
 
 ## Requests and storage
 
@@ -18,7 +18,7 @@ The default Ollama endpoint is `http://localhost:11434`. Processing stays local 
 
 Sensitive-data redaction is enabled by default. It replaces recognized email addresses, phone numbers, US Social Security numbers, and Canadian Social Insurance numbers with placeholders before translation requests. Pattern matching can miss information. Quoted HTML attribute values are replaced with temporary placeholders and restored locally after translation.
 
-Console logs can contain API keys, settings, original selections, page metadata, provider errors, and translated content. Some of these logs exist even when Debug mode is off. Redaction of API input does not redact all local logs. Review and remove sensitive data before sharing logs or screenshots.
+With Debug mode off, the extension logs only warnings and errors to the browser console. Errors can still include request text, endpoint addresses, and provider responses. Debug mode adds request details. Redaction of API input does not redact all local logs. Review and remove sensitive data before sharing logs or screenshots.
 
 ## Permissions
 

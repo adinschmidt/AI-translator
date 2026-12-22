@@ -8,7 +8,7 @@ Der Basismodus bietet OpenAI, Anthropic und Google. Der erweiterte Modus bietet 
 
 ## Sprache und Anweisungen
 
-Die Schaltfläche an der Textauswahl verwendet die Zielsprache und zusätzliche Anweisungen des erweiterten Modus, etwa „Fachbegriffe beibehalten“. Kontextmenü und Seitenübersetzung verwenden gespeicherte Anbieteranweisungen. Sie berücksichtigen diese zusätzlichen Anweisungen nicht und folgen der erweiterten Zielsprache nicht zuverlässig; das Ergebnis kann Englisch sein.
+Die Schaltfläche an der Textauswahl, das Kontextmenü und die Seitenübersetzung verwenden die Zielsprache und die zusätzlichen Anweisungen des erweiterten Modus, etwa „Fachbegriffe beibehalten“. Die Schaltfläche teilt dem Modell außerdem die erkannte Ausgangssprache mit.
 
 ## Reasoning und Verhalten
 
@@ -16,4 +16,4 @@ Im erweiterten Modus bietet **Override reasoning** die Werte `none`, `minimal`, 
 
 In beiden Modi gibt es Schalter für die Auswahlschaltfläche, standardmäßig an; das Offenhalten mehrerer Fenster, aus; und die Schwärzung sensibler Daten, an. Der erweiterte Modus ergänzt Debugging, standardmäßig aus. Die Schwärzung erkennt bestimmte E-Mail-Adressen, Telefonnummern, US-SSNs und kanadische SINs, kann aber Daten übersehen. Geschwärzter Text bleibt im Ergebnis geschwärzt.
 
-Schlüssel und Einstellungen verwenden `chrome.storage.sync` und können zwischen Geräten synchronisiert werden. Protokolle können auch ohne Debugging Schlüssel und Inhalte enthalten. Siehe [Datenschutz](/de/privacy).
+Schlüssel und Einstellungen verwenden `chrome.storage.sync` und können zwischen Geräten synchronisiert werden. Ohne Debugging werden nur Warnungen und Fehler protokolliert; Fehler können Inhalte enthalten. Siehe [Datenschutz](/de/privacy).

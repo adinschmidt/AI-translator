@@ -37,7 +37,7 @@ Click the toolbar icon to open settings. Choose a provider, enter its API key, a
 
 Select text and click the inline **Translate** button, or right-click **Translate Selected Text**. The inline button appears when local detection recognizes a language different from the target. Right-click **Translate Page** to translate the top-level page. **Stop** leaves completed translations in place; reload the page to restore the original.
 
-The inline button uses the selected target language and Advanced mode's extra instructions. Context-menu and full-page translation currently use stored provider instructions and can fall back to English. See [Usage](https://adinschmidt.com/AI-translator/usage) and [Settings](https://adinschmidt.com/AI-translator/settings) for behavior and limitations.
+The inline button, context menu, and full-page translation all use the selected target language and Advanced mode's extra instructions. See [Usage](https://adinschmidt.com/AI-translator/usage) and [Settings](https://adinschmidt.com/AI-translator/settings) for behavior and limitations.
 
 ## Development
 
@@ -86,7 +86,7 @@ GitHub Actions builds extension artifacts for pull requests and pushes to `maste
 
 Text and translation instructions go directly to the configured provider. Settings and API keys use browser sync storage and may sync between signed-in devices. The extension has no developer-operated translation backend or analytics service.
 
-Redaction is enabled by default, but pattern matching can miss sensitive information. Console logs can contain credentials, settings, original content, and translations even with Debug mode off. Review logs before sharing them. Local Ollama stays local only if the configured server and model do not forward requests.
+Redaction is enabled by default, but pattern matching can miss sensitive information. With Debug mode off, the extension logs only warnings and errors, but errors can still include request text and provider responses. Review logs before sharing them. Local Ollama stays local only if the configured server and model do not forward requests.
 
 Permissions are `contextMenus`, `scripting`, `storage`, and HTTP/HTTPS host access. See the [privacy policy](https://adinschmidt.com/AI-translator/privacy) for details.
 

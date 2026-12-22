@@ -26,7 +26,7 @@ If Ollama rejects the extension origin, configure `OLLAMA_ORIGINS` for your exte
 
 The inline button is hidden if language detection fails, the selection is in a sensitive field, or the detected language matches the target. Check **Show Translate button on selection** in Advanced settings or use the context menu.
 
-For Advanced target languages and extra instructions, use the inline button. Context-menu and page translation currently use stored provider instructions and can fall back to English.
+Basic and Advanced modes each have their own target language. Check the one for the mode you are using.
 
 ## Partial or broken page translation
 
@@ -34,4 +34,4 @@ Reload to restore the original page, then try a smaller selection. Full-page tra
 
 ## Collecting diagnostics
 
-Enable **Debug mode** in Advanced settings for additional error details. Inspect the extension background console and the webpage console. Logs can contain keys, settings, original content, and translations even with debug mode off. Remove sensitive information before sharing a report on [GitHub](https://github.com/adinschmidt/AI-translator/issues).
+Enable **Debug mode** in Advanced settings for additional error details. Inspect the extension background console and the webpage console. With debug mode off, only warnings and errors are logged. Errors can still include request text and provider responses. Remove sensitive information before sharing a report on [GitHub](https://github.com/adinschmidt/AI-translator/issues).

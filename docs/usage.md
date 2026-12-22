@@ -16,6 +16,6 @@ The progress indicator shows chunks and errors. **Stop** cancels the active run 
 
 ## Language and instruction differences
 
-The inline button uses the selected target language and Advanced mode's extra instructions. Context-menu selection and full-page translation currently use stored provider translation instructions instead, and can fall back to English. See [Settings](/settings#target-language-and-extra-instructions).
+The inline button, context menu, and full-page translation all use the selected target language and Advanced mode's extra instructions. See [Settings](/settings#target-language-and-extra-instructions).
 
 Browser internal pages and protected extension-store pages do not allow normal content-script translation. Use an ordinary HTTP or HTTPS page.

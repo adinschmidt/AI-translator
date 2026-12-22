@@ -22,11 +22,7 @@ Choose the target language separately from **Extra instructions**. For example:
 Keep the tone friendly and preserve technical terminology.
 ```
 
-The inline selection button automatically includes the detected source language, target language, and Advanced mode's extra instructions.
-
-::: warning Current limitation
-The context-menu selection and full-page paths use stored provider translation instructions instead. They do not apply Advanced mode's extra instructions or reliably follow its target language. They can fall back to English. Use the inline button when those controls matter.
-:::
+The inline selection button, the context menu, and full-page translation all use the target language and Advanced mode's extra instructions. The inline button also tells the model which source language it detected.
 
 ## Override reasoning
 
@@ -41,7 +37,7 @@ These controls appear in both modes, except **Debug mode**, which appears only i
 - **Show Translate button on selection** defaults to on. The button requires successful local language detection and a source language different from the target.
 - **Keep selection translation window open** defaults to off. Enable it to retain popups when clicking elsewhere and keep multiple results. Close each with its close button.
 - **Redact sensitive data** defaults to on. Pattern matching replaces recognized email addresses, phone numbers, US SSNs, and Canadian SINs before API requests. It can miss sensitive data. Matched text stays redacted in the result.
-- **Debug mode** defaults to off. It adds diagnostic details to errors and logs. Ordinary logs can still contain settings, API keys, selected content, and translations when it is off.
+- **Debug mode** defaults to off. It adds diagnostic details to errors and logs. When it is off, the extension logs only warnings and errors. Errors can still include request text and provider responses.
 
 ## Storage
 

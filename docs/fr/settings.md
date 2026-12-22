@@ -8,7 +8,7 @@ Le mode simple propose OpenAI, Anthropic et Google. Le mode avancé propose 13 f
 
 ## Langue et instructions
 
-Le bouton près de la sélection utilise la langue cible et les instructions supplémentaires du mode avancé, par exemple « Conserver les termes techniques ». Le menu contextuel et la traduction de page utilisent les instructions enregistrées du fournisseur. Ils n'appliquent pas ces instructions supplémentaires et ne suivent pas toujours la langue avancée ; ils peuvent traduire vers l'anglais.
+Le bouton près de la sélection, le menu contextuel et la traduction de page utilisent la langue cible et les instructions supplémentaires du mode avancé, par exemple « Conserver les termes techniques ». Le bouton indique aussi au modèle la langue source détectée.
 
 ## Raisonnement et comportement
 
@@ -16,4 +16,4 @@ En mode avancé, **Override reasoning** propose `none`, `minimal`, `low`, `mediu
 
 Les deux modes comprennent le bouton de sélection, activé par défaut ; la conservation de plusieurs fenêtres, désactivée ; et le masquage des données sensibles, activé. Le mode avancé ajoute le débogage, désactivé par défaut. Le masquage reconnaît certains courriels, téléphones, SSN américains et SIN canadiens, sans garantie. Le texte masqué reste masqué dans la traduction.
 
-Les clés et paramètres utilisent `chrome.storage.sync` et peuvent être synchronisés. Les journaux peuvent contenir clés et contenu même sans débogage. Consultez [Confidentialité](/fr/privacy).
+Les clés et paramètres utilisent `chrome.storage.sync` et peuvent être synchronisés. Sans débogage, seuls les avertissements et les erreurs sont journalisés, mais les erreurs peuvent contenir du contenu. Consultez [Confidentialité](/fr/privacy).

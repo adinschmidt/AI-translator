@@ -8,7 +8,7 @@ El modo básico ofrece OpenAI, Anthropic y Google. El modo avanzado ofrece 13 pr
 
 ## Idioma e instrucciones
 
-El botón de traducción junto a la selección usa el idioma de destino y las instrucciones adicionales del modo avanzado, por ejemplo «Conserva la terminología técnica». El menú contextual y la traducción de páginas usan instrucciones guardadas del proveedor; no aplican esas instrucciones adicionales ni siguen siempre el idioma avanzado y pueden traducir al inglés.
+El botón junto a la selección, el menú contextual y la traducción de páginas usan el idioma de destino y las instrucciones adicionales del modo avanzado, por ejemplo «Conserva la terminología técnica». El botón también indica al modelo el idioma de origen detectado.
 
 ## Razonamiento y comportamiento
 
@@ -16,4 +16,4 @@ En modo avanzado, **Override reasoning** permite elegir `none`, `minimal`, `low`
 
 Ambos modos incluyen el botón de selección, activado inicialmente; mantener ventanas abiertas, desactivado inicialmente; y ocultación de datos sensibles, activada inicialmente. El modo avanzado añade la depuración, desactivada inicialmente. Mantener ventanas permite varias traducciones. La ocultación reconoce correos, teléfonos, SSN estadounidenses y SIN canadienses, pero puede omitir datos. Los valores ocultados no se restauran en el texto traducido.
 
-Ajustes y claves usan `chrome.storage.sync` y pueden sincronizarse entre dispositivos. Los registros pueden incluir claves y contenido incluso sin depuración. Consulta [Privacidad](/es/privacy).
+Ajustes y claves usan `chrome.storage.sync` y pueden sincronizarse entre dispositivos. Sin depuración solo se registran advertencias y errores, aunque los errores pueden incluir contenido. Consulta [Privacidad](/es/privacy).

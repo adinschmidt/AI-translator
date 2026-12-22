@@ -6,4 +6,4 @@ Chiudi la finestra dal pulsante o cliccando fuori. L'opzione per mantenerla aper
 
 **Traduci pagina** elabora le regioni in lotti nel riquadro principale e applica progressivamente i risultati. Non traduce separatamente i riquadri incorporati, le immagini o i controlli dei moduli. **Interrompi** conserva quanto già tradotto; ricarica per ripristinare l'originale. I contenuti dinamici possono restare invariati.
 
-Solo il pulsante sulla selezione applica direttamente lingua e istruzioni aggiuntive avanzate. Gli altri percorsi possono tornare all'inglese tramite le istruzioni del fornitore. Vedi [Impostazioni](/it/settings). Le pagine interne del browser e gli store protetti limitano gli script.
+Il pulsante sulla selezione, il menu contestuale e la traduzione della pagina applicano la lingua di destinazione e le istruzioni aggiuntive. Vedi [Impostazioni](/it/settings). Le pagine interne del browser e gli store protetti limitano gli script.

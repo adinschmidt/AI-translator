@@ -6,4 +6,4 @@ Schließe das Fenster mit seiner Schaltfläche oder durch Klicken außerhalb. Di
 
 **Seite übersetzen** verarbeitet Textbereiche in Stapeln im Hauptframe und übernimmt Ergebnisse schrittweise. Eingebettete Frames werden nicht als eigene Seiten übersetzt; Bilder und Formularelemente sind keine Übersetzungsziele. **Stopp** lässt fertige Übersetzungen stehen. Lade die Webseite neu, um das Original wiederherzustellen. Dynamische Inhalte können unverändert bleiben.
 
-Die Schaltfläche an der Auswahl nutzt Zielsprache und zusätzliche Anweisungen. Kontextmenü und Seitenübersetzung können durch gespeicherte Anbieteranweisungen auf Englisch zurückfallen. Siehe [Einstellungen](/de/settings). Interne Browserseiten und geschützte Store-Seiten schränken Erweiterungsskripte ein.
+Schaltfläche, Kontextmenü und Seitenübersetzung nutzen die Zielsprache und die zusätzlichen Anweisungen. Siehe [Einstellungen](/de/settings). Interne Browserseiten und geschützte Store-Seiten schränken Erweiterungsskripte ein.
