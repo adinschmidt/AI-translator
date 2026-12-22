@@ -55,7 +55,7 @@ async function bundleEntrypoint(entrypoint: string, outfile: string): Promise<vo
         outdir: join(DIST, "temp"),
         target: "browser",
         format: "iife",
-        minify: false,
+        minify: true,
         sourcemap: "none",
         splitting: false,
     });
