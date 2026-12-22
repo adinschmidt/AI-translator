@@ -1,4 +1,4 @@
-export const LANGUAGE_NAMES: Record<string, string> = {
+const LANGUAGE_NAMES: Record<string, string> = {
     en: "English",
     es: "Spanish",
     fr: "French",
@@ -57,8 +57,6 @@ export const LANGUAGE_NAMES: Record<string, string> = {
     tl: "Tagalog",
 };
 
-export type LanguageCode = keyof typeof LANGUAGE_NAMES;
-
 const INVALID_DETECTED_LANGUAGE_CODES = new Set([
     "",
     "und",
@@ -90,8 +88,6 @@ export const BASIC_TARGET_LANGUAGES = [
     { value: "ar", label: "العربية" },
     { value: "hi", label: "हिन्दी" },
 ] as const;
-
-export type BasicTargetLanguage = (typeof BASIC_TARGET_LANGUAGES)[number]["value"];
 
 const LANGUAGE_CODE_LOOKUP = new Map<string, string>();
 const LANGUAGE_NAME_LOOKUP = new Map<string, string>();
@@ -249,8 +245,22 @@ export function getBasicTargetLanguageLabel(
     return getLanguageDisplayName(normalizedValue, locale);
 }
 
+const GENERATED_INSTRUCTIONS_PREFIX = "Translate the following text to";
+
+export function isGeneratedTranslationInstructions(instructions: string): boolean {
+    return instructions.startsWith(GENERATED_INSTRUCTIONS_PREFIX);
+}
+
+export function appendExtraInstructions(
+    instructions: string,
+    extraInstructions: string,
+): string {
+    const extra = extraInstructions.trim();
+    return extra ? `${instructions}\n\nAdditional instructions: ${extra}` : instructions;
+}
+
 export function buildBasicTranslationInstructions(targetLanguageLabel: string): string {
-    return `Translate the following text to ${targetLanguageLabel}. Keep the same meaning and tone. DO NOT add any additional text or explanations.`;
+    return `${GENERATED_INSTRUCTIONS_PREFIX} ${targetLanguageLabel}. Keep the same meaning and tone. DO NOT add any additional text or explanations.`;
 }
 
 export function buildTranslationInstructionsWithDetection(
@@ -282,9 +292,5 @@ export function buildTranslationInstructionsWithDetection(
     instructions +=
         " Keep the same meaning and tone. DO NOT add any additional text or explanations.";
 
-    if (extraInstructions && extraInstructions.trim()) {
-        instructions += `\n\nAdditional instructions: ${extraInstructions.trim()}`;
-    }
-
-    return instructions;
+    return appendExtraInstructions(instructions, extraInstructions);
 }

@@ -1,14 +1,3 @@
-export const SETTINGS_MODE_KEY = "settingsMode";
-export const BASIC_TARGET_LANGUAGE_KEY = "basicTargetLanguage";
-export const ADVANCED_TARGET_LANGUAGE_KEY = "advancedTargetLanguage";
-export const EXTRA_INSTRUCTIONS_KEY = "extraInstructions";
-export const SHOW_TRANSLATE_BUTTON_ON_SELECTION_KEY = "showTranslateButtonOnSelection";
-export const KEEP_SELECTION_POPUP_OPEN_KEY = "keepSelectionPopupOpen";
-export const DEBUG_MODE_KEY = "debugMode";
-export const UI_THEME_KEY = "uiTheme";
-export const UI_LANGUAGE_KEY = "uiLanguage";
-export const REDACTION_MODE_KEY = "redactionMode";
-
 export const SETTINGS_MODE_BASIC = "basic";
 export const SETTINGS_MODE_ADVANCED = "advanced";
 
@@ -35,7 +24,6 @@ export const ADVANCED_TARGET_LANGUAGE_DEFAULT = "en";
 export const KEEP_SELECTION_POPUP_OPEN_DEFAULT = false;
 export const DEBUG_MODE_DEFAULT = false;
 export const UI_THEME_DEFAULT = UI_THEME_SYSTEM;
-export const UI_LANGUAGE_DEFAULT = "default";
 
 export const DEFAULT_TRANSLATION_INSTRUCTIONS =
     "Translate the following text to English. Keep the same meaning and tone. DO NOT add any additional text or explanations.";
@@ -67,9 +55,7 @@ export const HTML_PRESERVING_STRICT_PROMPT =
 export const CHARS_PER_TOKEN_ESTIMATE = 4;
 export const MAX_BATCH_INPUT_TOKENS = 3000;
 export const MAX_BATCH_UNITS = 25;
-export const MAX_BATCH_INPUT_CHARS = MAX_BATCH_INPUT_TOKENS * CHARS_PER_TOKEN_ESTIMATE;
 export const HTML_UNIT_SEPARATOR = "\n〈UNIT〉\n";
-export const MAX_UNIT_TOKENS = 1024;
 
 export const STREAM_PORT_NAME = "translationStream";
 export const HTML_TRANSLATION_PORT_NAME = "htmlTranslation";

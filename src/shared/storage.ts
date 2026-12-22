@@ -1,6 +1,5 @@
 import type { Provider, ProviderSettings, ReasoningLevel } from "./constants/providers";
 import type { SettingsMode, UITheme, RedactionMode } from "./constants/settings";
-import { resolveEffectiveProviderSettings } from "./translation-profile";
 
 export type { Provider, ProviderSettings, SettingsMode };
 
@@ -22,8 +21,6 @@ export const STORAGE_KEYS = {
     PROVIDER_SETTINGS: "providerSettings",
     TRANSLATION_INSTRUCTIONS: "translationInstructions",
 } as const;
-
-export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 
 export interface ProviderSettingsMap {
     [provider: string]: ProviderSettings;
@@ -48,28 +45,7 @@ export interface SyncStorage {
     translationInstructions?: string;
 }
 
-export interface SyncStorageGetKeys {
-    [key: string]: any;
-}
-
-export interface StorageGetResult {
-    settingsMode?: SettingsMode;
-    basicTargetLanguage?: string;
-    advancedTargetLanguage?: string;
-    extraInstructions?: string;
-    showTranslateButtonOnSelection?: boolean;
-    keepSelectionPopupOpen?: boolean;
-    debugMode?: boolean;
-    redactionMode?: RedactionMode;
-    uiTheme?: UITheme;
-    uiLanguage?: string;
-    apiKey?: string;
-    apiEndpoint?: string;
-    apiType?: Provider;
-    modelName?: string;
-    providerSettings?: ProviderSettingsMap;
-    translationInstructions?: string;
-}
+export type StorageGetResult = Partial<SyncStorage>;
 
 export function getStorage<K extends keyof StorageGetResult>(
     keys: K[],
@@ -85,45 +61,9 @@ export function getStorage<K extends keyof StorageGetResult>(
     });
 }
 
-export function getStorageAll(): Promise<StorageGetResult> {
-    return new Promise((resolve, reject) => {
-        chrome.storage.sync.get(null, (result) => {
-            if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-                return;
-            }
-            resolve(result as StorageGetResult);
-        });
-    });
-}
-
 export function setStorage(data: Partial<SyncStorage>): Promise<void> {
     return new Promise((resolve, reject) => {
         chrome.storage.sync.set(data, () => {
-            if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-                return;
-            }
-            resolve();
-        });
-    });
-}
-
-export function removeStorage(keys: StorageKey[]): Promise<void> {
-    return new Promise((resolve, reject) => {
-        chrome.storage.sync.remove(keys, () => {
-            if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-                return;
-            }
-            resolve();
-        });
-    });
-}
-
-export function clearStorage(): Promise<void> {
-    return new Promise((resolve, reject) => {
-        chrome.storage.sync.clear(() => {
             if (chrome.runtime.lastError) {
                 reject(new Error(chrome.runtime.lastError.message));
                 return;
@@ -153,12 +93,4 @@ export interface EffectiveProviderSettings {
     modelName: string;
     translationInstructions: string;
     apiType: Provider;
-}
-
-export function getEffectiveProviderSettings(
-    storage: StorageGetResult,
-    mode: SettingsMode,
-    targetLanguage?: string,
-): EffectiveProviderSettings {
-    return resolveEffectiveProviderSettings(storage, mode, targetLanguage);
 }

@@ -12,7 +12,8 @@ export interface RedactionResult {
 
 export interface ProtectedHtmlAttributes {
     protectedHtml: string;
-    replacements: Array<readonly [placeholder: string, originalValue: string]>;
+    /** Original values; the number in each placeholder is an index into this list. */
+    attributeValues: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -85,7 +86,7 @@ const PATTERNS: ReadonlyArray<{ regex: RegExp; type: SensitiveDataType }> = [
     { regex: INTL_PHONE_REGEX, type: "PHONE" },
 ];
 
-const ATTRIBUTE_PLACEHOLDER_PREFIX = "__AI_TRANSLATOR_ATTR_";
+const ATTRIBUTE_PLACEHOLDER_REGEX = /__AI_TRANSLATOR_ATTR_(\d+)__/g;
 
 // ---------------------------------------------------------------------------
 // Core redaction functions
@@ -152,26 +153,23 @@ export function protectHtmlAttributeValues(html: string): ProtectedHtmlAttribute
     if (!html || !html.includes("<")) {
         return {
             protectedHtml: html,
-            replacements: [],
+            attributeValues: [],
         };
     }
 
-    const replacements: ProtectedHtmlAttributes["replacements"] = [];
-    let placeholderIndex = 0;
+    const attributeValues: string[] = [];
 
     const protectedHtml = html.replace(/<[^>]*>/g, (tag) => {
         return tag.replace(/=("[^"]*"|'[^']*')/g, (_full, quoted: string) => {
             const quote = quoted[0];
-            const originalValue = quoted.slice(1, -1);
-            const placeholder = `${ATTRIBUTE_PLACEHOLDER_PREFIX}${placeholderIndex++}__`;
-            replacements.push([placeholder, originalValue] as const);
-            return `=${quote}${placeholder}${quote}`;
+            const index = attributeValues.push(quoted.slice(1, -1)) - 1;
+            return `=${quote}__AI_TRANSLATOR_ATTR_${index}__${quote}`;
         });
     });
 
     return {
         protectedHtml,
-        replacements,
+        attributeValues,
     };
 }
 
@@ -180,18 +178,16 @@ export function protectHtmlAttributeValues(html: string): ProtectedHtmlAttribute
  */
 export function restoreHtmlAttributeValues(
     html: string,
-    replacements: ReadonlyArray<readonly [placeholder: string, originalValue: string]>,
+    attributeValues: readonly string[],
 ): string {
-    if (!html || replacements.length === 0) {
+    if (attributeValues.length === 0) {
         return html;
     }
 
-    let restoredHtml = html;
-    for (const [placeholder, originalValue] of replacements) {
-        restoredHtml = restoredHtml.split(placeholder).join(originalValue);
-    }
-
-    return restoredHtml;
+    return html.replace(
+        ATTRIBUTE_PLACEHOLDER_REGEX,
+        (placeholder, index) => attributeValues[Number(index)] ?? placeholder,
+    );
 }
 
 /**

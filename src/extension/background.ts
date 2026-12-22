@@ -7,18 +7,19 @@ import {
     type EffectiveProviderSettings,
 } from "../shared/storage";
 import {
+    type BackgroundToContentMessage,
+    type ContentToBackgroundMessage,
+    type DisplayTranslationMessage,
     type MessageListener,
+    type MessageResponse,
     type PortMessageListener,
-    type SendResponse,
     type HtmlTranslationResultPortMessage,
     HTML_TRANSLATION_PORT_NAME,
     STREAM_PORT_NAME,
 } from "../shared/messaging";
 import {
-    BASIC_TARGET_LANGUAGE_DEFAULT,
     DEBUG_MODE_DEFAULT,
     UI_THEME_DEFAULT,
-    DEFAULT_TRANSLATION_INSTRUCTIONS,
     DEFAULT_SYSTEM_PROMPT,
     INSTRUCT_SYSTEM_PROMPT,
     HTML_PRESERVING_SYSTEM_PROMPT,
@@ -40,13 +41,13 @@ import {
     stripThinkBlocks,
     type RedactionMode,
 } from "../shared/constants/settings";
-import {
-    PROVIDERS,
-    PROVIDER_DEFAULTS,
-    type Provider,
-} from "../shared/constants/providers";
+import { type Provider } from "../shared/constants/providers";
+import { debugError, debugLog, setDebugMode } from "../shared/debug";
 import { shouldStripProviderReasoning } from "../shared/provider-behavior";
-import { resolveTranslationProfile } from "../shared/translation-profile";
+import {
+    resolveTranslationProfile,
+    type DetectedLanguage,
+} from "../shared/translation-profile";
 import {
     createHtmlTranslationResultPortMessage,
     createStreamTranslationUpdateMessage,
@@ -57,7 +58,7 @@ import {
     hasUsableProviderSettings,
     resolveSelectedModelName,
     runSelectedTextTranslationRequest,
-    type SelectedTextTranslationErrorMeta,
+    type SelectedTextTranslationAdapters,
     type SelectedTextTranslationRequest,
     type TranslationTarget,
 } from "./translation-request";
@@ -82,8 +83,8 @@ import {
 function applyRedaction(text: string, mode: RedactionMode): string {
     const r = redactSensitiveHTML(text, mode);
     if (r.redactionCount > 0) {
-        console.log(
-            `[AI Translator] Redacted ${r.redactionCount} sensitive item(s): ${r.typesDetected.join(", ")}`,
+        debugLog(
+            `Redacted ${r.redactionCount} sensitive item(s): ${r.typesDetected.join(", ")}`,
         );
         return r.redactedText;
     }
@@ -99,20 +100,19 @@ function prepareTranslationInput(
     text: string,
     redactionMode: RedactionMode,
 ): PreparedTranslationInput {
-    const { protectedHtml, replacements } = protectHtmlAttributeValues(text);
+    const { protectedHtml, attributeValues } = protectHtmlAttributeValues(text);
     return {
         text: applyRedaction(protectedHtml, redactionMode),
         restoreTranslatedOutput: (translatedText: string) =>
-            restoreHtmlAttributeValues(translatedText, replacements),
+            restoreHtmlAttributeValues(translatedText, attributeValues),
     };
 }
 
 interface StreamState {
-    requestId: string;
+    request: SelectedTextTranslationRequest;
     controller: AbortController;
     port: chrome.runtime.Port;
     throttleTimer: ReturnType<typeof setTimeout> | null;
-    pendingText: string;
     keepAliveTimer: ReturnType<typeof setInterval>;
 }
 
@@ -143,6 +143,21 @@ type OnBatchResultsCallback = (
 
 const activeStreams = new Map<number, StreamState>();
 
+/** Every setting that shapes a translation request. */
+const TRANSLATION_STORAGE_KEYS = [
+    STORAGE_KEYS.API_KEY,
+    STORAGE_KEYS.API_ENDPOINT,
+    STORAGE_KEYS.API_TYPE,
+    STORAGE_KEYS.MODEL_NAME,
+    STORAGE_KEYS.PROVIDER_SETTINGS,
+    STORAGE_KEYS.SETTINGS_MODE,
+    STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
+    STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE,
+    STORAGE_KEYS.EXTRA_INSTRUCTIONS,
+    STORAGE_KEYS.DEBUG_MODE,
+    STORAGE_KEYS.REDACTION_MODE,
+];
+
 function t(key: string, fallback: string, substitutions?: string | string[]): string {
     return getI18nMessageOrFallback(key, fallback, substitutions);
 }
@@ -160,8 +175,6 @@ function createLocalizedContextMenus(): void {
             title: t("contextMenuTranslateEntirePage", "Translate Entire Page"),
             contexts: ["page", "selection"],
         });
-
-        console.log("AI Translator context menus created.");
     });
 }
 
@@ -241,12 +254,16 @@ function isAbortError(error: any): boolean {
     );
 }
 
+function createAbortError(): Error {
+    return Object.assign(new Error("Translation cancelled."), {
+        name: "AbortError",
+        cancelled: true,
+    });
+}
+
 function throwIfAborted(signal?: AbortSignal | null): void {
     if (signal?.aborted) {
-        const error = new Error("Translation cancelled.");
-        (error as any).name = "AbortError";
-        (error as any).cancelled = true;
-        throw error;
+        throw createAbortError();
     }
 }
 
@@ -259,10 +276,7 @@ async function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
         }, ms);
         const onAbort = () => {
             clearTimeout(timeoutId);
-            const error = new Error("Translation cancelled.");
-            (error as any).name = "AbortError";
-            (error as any).cancelled = true;
-            reject(error);
+            reject(createAbortError());
         };
         signal?.addEventListener("abort", onAbort, { once: true });
     });
@@ -487,108 +501,36 @@ function getTranslationErrorMessage(error: unknown): string {
     return t("contentTranslationErrorUnknown", "Translation error: Unknown error");
 }
 
-function notifySelectedTranslationLoading(
-    request: SelectedTextTranslationRequest,
+/** Shows or updates the selection popup in the frame the request came from. */
+function displayTranslation(
+    { tabId, frameId }: TranslationTarget,
+    message: Omit<DisplayTranslationMessage, "action">,
 ): void {
-    if (request.targetLanguageName || request.detectedLanguageName) {
-        notifyContentScriptWithDetection(
-            request,
-            t("contentTranslating", "Translating..."),
-            false,
-            false,
-            true,
-            request.detectedLanguageName,
-            request.targetLanguageName,
-            request.requestId,
-        );
-        return;
-    }
-
-    notifyContentScript(
-        request,
-        t("contentTranslating", "Translating..."),
-        false,
-        false,
-        true,
-        request.requestId,
+    chrome.tabs.sendMessage(
+        tabId,
+        { action: "displayTranslation", ...message } satisfies DisplayTranslationMessage,
+        { frameId },
+        () => {
+            const error = chrome.runtime.lastError;
+            if (error && !isMissingReceiverError(error)) {
+                console.warn(
+                    `Could not show the translation in tab ${tabId}: ${error.message}`,
+                );
+            }
+        },
     );
 }
 
-function notifySelectedTranslationSuccess(
+function displayRequestUpdate(
     request: SelectedTextTranslationRequest,
-    translatedText: string,
+    message: Omit<DisplayTranslationMessage, "action" | "requestId">,
 ): void {
-    if (request.targetLanguageName || request.detectedLanguageName) {
-        notifyContentScriptWithDetection(
-            request,
-            translatedText,
-            false,
-            false,
-            false,
-            request.detectedLanguageName,
-            request.targetLanguageName,
-            request.requestId,
-        );
-        return;
-    }
-
-    notifyContentScript(
-        request,
-        translatedText,
-        false,
-        false,
-        false,
-        request.requestId,
-    );
-}
-
-function notifySelectedTranslationError(
-    request: SelectedTextTranslationRequest,
-    error: unknown,
-    context: string,
-    meta: SelectedTextTranslationErrorMeta,
-): void {
-    console.error("Translation error:", error);
-    const errorMsg = getTranslationErrorMessage(error);
-    const debugInfo = request.debugModeEnabled
-        ? buildDebugErrorDetails(error, context, {
-              ...meta,
-              detectedLanguage: request.detectedLanguage || undefined,
-              targetLanguageLabel: request.targetLanguageName || undefined,
-          })
-        : null;
-
-    if (request.debugModeEnabled) {
-        console.error("[AI Translator Debug] Selected translation failed", {
-            requestId: request.requestId,
-            debugInfo,
-        });
-    }
-
-    if (request.targetLanguageName || request.detectedLanguageName) {
-        notifyContentScriptWithDetection(
-            request,
-            errorMsg,
-            false,
-            true,
-            false,
-            request.detectedLanguageName,
-            request.targetLanguageName,
-            request.requestId,
-            debugInfo,
-        );
-        return;
-    }
-
-    notifyContentScript(
-        request,
-        errorMsg,
-        false,
-        true,
-        false,
-        request.requestId,
-        debugInfo,
-    );
+    displayTranslation(request, {
+        requestId: request.requestId,
+        detectedLanguageName: request.detectedLanguageName || undefined,
+        targetLanguageName: request.targetLanguageName || undefined,
+        ...message,
+    });
 }
 
 function buildDebugErrorDetails(
@@ -709,56 +651,38 @@ function startStreamKeepAlive(): ReturnType<typeof setInterval> {
     }, STREAM_KEEP_ALIVE_INTERVAL_MS);
 }
 
+function closeStream(streamState: StreamState): void {
+    if (streamState.throttleTimer) {
+        clearTimeout(streamState.throttleTimer);
+        streamState.throttleTimer = null;
+    }
+    clearInterval(streamState.keepAliveTimer);
+    try {
+        streamState.port.disconnect();
+    } catch (error) {
+        console.warn("Could not disconnect stream port:", error);
+    }
+}
+
 function cancelActiveStream(tabId: number, requestId: string | null = null): void {
     const existing = activeStreams.get(tabId);
-    if (!existing) {
+    if (!existing || (requestId && existing.request.requestId !== requestId)) {
         return;
     }
 
-    if (requestId && existing.requestId !== requestId) {
-        return;
-    }
-
-    if (existing.throttleTimer) {
-        clearTimeout(existing.throttleTimer);
-    }
-
-    if (existing.keepAliveTimer) {
-        clearInterval(existing.keepAliveTimer);
-    }
-
-    if (existing.controller) {
-        existing.controller.abort();
-    }
-
-    if (existing.port) {
-        try {
-            existing.port.disconnect();
-        } catch (error) {
-            console.warn("Could not disconnect stream port:", error);
-        }
-    }
-
+    existing.controller.abort();
+    closeStream(existing);
     activeStreams.delete(tabId);
 }
 
-function sendStreamUpdate(
-    streamState: StreamState,
-    text: string,
-    detectedLanguageName: string | null,
-    targetLanguageName: string | null,
-): void {
-    if (!streamState.port) {
-        return;
-    }
-
+function sendStreamUpdate({ port, request }: StreamState, text: string): void {
     try {
-        streamState.port.postMessage(
+        port.postMessage(
             createStreamTranslationUpdateMessage({
-                requestId: streamState.requestId,
+                requestId: request.requestId,
                 text,
-                detectedLanguageName,
-                targetLanguageName,
+                detectedLanguageName: request.detectedLanguageName,
+                targetLanguageName: request.targetLanguageName,
             }),
         );
     } catch (error) {
@@ -766,187 +690,62 @@ function sendStreamUpdate(
     }
 }
 
-function scheduleStreamUpdate(
-    streamState: StreamState,
-    text: string,
-    detectedLanguageName: string | null,
-    targetLanguageName: string | null,
-): void {
-    streamState.pendingText = text;
-
+/**
+ * Sends at most one update per throttle interval. `render` runs only when the
+ * update is sent, because it processes the whole translation received so far.
+ */
+function scheduleStreamUpdate(streamState: StreamState, render: () => string): void {
     if (streamState.throttleTimer) {
         return;
     }
 
     streamState.throttleTimer = setTimeout(() => {
         streamState.throttleTimer = null;
-        sendStreamUpdate(
-            streamState,
-            streamState.pendingText,
-            detectedLanguageName,
-            targetLanguageName,
-        );
+        const text = render();
+        if (text) {
+            sendStreamUpdate(streamState, text);
+        }
     }, STREAM_UPDATE_THROTTLE_MS);
 }
 
-function flushStreamUpdate(
-    streamState: StreamState,
-    text: string,
-    detectedLanguageName: string | null,
-    targetLanguageName: string | null,
-): void {
-    if (streamState.throttleTimer) {
-        clearTimeout(streamState.throttleTimer);
-        streamState.throttleTimer = null;
-    }
-
-    sendStreamUpdate(streamState, text, detectedLanguageName, targetLanguageName);
+function isMissingReceiverError(error: unknown): boolean {
+    return String((error as { message?: string } | null)?.message).includes(
+        "Receiving end does not exist",
+    );
 }
 
-function ensureContentScriptInjected(target: TranslationTarget): Promise<void> {
-    return new Promise((resolve, reject) => {
-        chrome.scripting.executeScript(
-            {
-                target: { tabId: target.tabId, frameIds: [target.frameId] },
-                files: ["purify.min.js", "content.js"],
-            },
-            () => {
-                if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                    return;
-                }
-                chrome.scripting.insertCSS(
-                    {
-                        target: { tabId: target.tabId, frameIds: [target.frameId] },
-                        files: ["styles.css"],
-                    },
-                    () => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                            return;
-                        }
-                        setTimeout(() => resolve(), 100);
-                    },
-                );
-            },
+/**
+ * Sends a message to a frame's content script. Pages opened before the
+ * extension was installed have none, so it is injected if nothing answers.
+ */
+async function sendToContentScript(
+    { tabId, frameId }: TranslationTarget,
+    message: BackgroundToContentMessage,
+): Promise<MessageResponse | undefined> {
+    const send = () =>
+        chrome.tabs.sendMessage<BackgroundToContentMessage, MessageResponse | undefined>(
+            tabId,
+            message,
+            { frameId },
         );
+
+    try {
+        return await send();
+    } catch (error) {
+        if (!isMissingReceiverError(error)) {
+            throw error;
+        }
+    }
+
+    const target = { tabId, frameIds: [frameId] };
+    await chrome.scripting.executeScript({
+        target,
+        files: ["purify.min.js", "content.js"],
     });
-}
-
-function notifyContentScript(
-    target: TranslationTarget,
-    text: string,
-    isFullPage: boolean,
-    isError: boolean = false,
-    isLoading: boolean = false,
-    requestId: string | null = null,
-    debugInfo: string | null = null,
-): void {
-    const { tabId, frameId } = target;
-    const action = isFullPage
-        ? isLoading
-            ? "showLoadingIndicator"
-            : "startElementTranslation"
-        : "displayTranslation";
-    const message: any = { action };
-
-    if (action === "displayTranslation") {
-        message.text = text;
-        message.isStreaming = false;
-        message.isLoading = isLoading;
-        message.isError = isError;
-        if (debugInfo) {
-            message.debugInfo = debugInfo;
-        }
-    } else if (action === "startElementTranslation") {
-        message.isError = isError;
-        if (isError) {
-            message.errorMessage = text;
-            if (debugInfo) {
-                message.debugInfo = debugInfo;
-            }
-        }
-    } else if (action === "showLoadingIndicator") {
-        message.isFullPage = true;
-    }
-
-    if (requestId) {
-        message.requestId = requestId;
-    }
-
-    chrome.tabs.sendMessage(tabId, message, { frameId }, (response) => {
-        if (chrome.runtime.lastError) {
-            const errorMessage = chrome.runtime.lastError.message || "";
-            if (!errorMessage.includes("Receiving end does not exist")) {
-                console.warn(
-                    `Could not send message to tab ${tabId} for action ${message.action}: ${errorMessage}.`,
-                );
-            }
-        } else if ((response as { status?: string })?.status === "received") {
-            console.log(`Content script in tab ${tabId} acknowledged ${message.action}.`);
-        }
-    });
-}
-
-function notifyContentScriptWithDetection(
-    target: TranslationTarget,
-    text: string,
-    isFullPage: boolean,
-    isError: boolean,
-    isLoading: boolean,
-    detectedLanguageName: string | null,
-    targetLanguageName: string | null,
-    requestId: string | null = null,
-    debugInfo: string | null = null,
-): void {
-    const { tabId, frameId } = target;
-    const action = isFullPage
-        ? isLoading
-            ? "showLoadingIndicator"
-            : "startElementTranslation"
-        : "displayTranslation";
-    const message: any = {
-        action,
-        detectedLanguageName: detectedLanguageName || undefined,
-        targetLanguageName: targetLanguageName || undefined,
-    };
-
-    if (action === "displayTranslation") {
-        message.text = text;
-        message.isStreaming = false;
-        message.isLoading = isLoading;
-        message.isError = isError;
-        if (debugInfo) {
-            message.debugInfo = debugInfo;
-        }
-    } else if (action === "startElementTranslation") {
-        message.isError = isError;
-        if (isError) {
-            message.errorMessage = text;
-            if (debugInfo) {
-                message.debugInfo = debugInfo;
-            }
-        }
-    } else if (action === "showLoadingIndicator") {
-        message.isFullPage = true;
-    }
-
-    if (requestId) {
-        message.requestId = requestId;
-    }
-
-    chrome.tabs.sendMessage(tabId, message, { frameId }, (response) => {
-        if (chrome.runtime.lastError) {
-            const errorMessage = chrome.runtime.lastError.message || "";
-            if (!errorMessage.includes("Receiving end does not exist")) {
-                console.warn(
-                    `Could not send message to tab ${tabId} for action ${message.action}: ${errorMessage}.`,
-                );
-            }
-        } else if ((response as { status?: string })?.status === "received") {
-            console.log(`Content script in tab ${tabId} acknowledged ${message.action}.`);
-        }
-    });
+    await chrome.scripting.insertCSS({ target, files: ["styles.css"] });
+    // Gives the new content script time to load its settings.
+    await sleep(100);
+    return send();
 }
 
 function estimateTokens(text: string): number {
@@ -1101,24 +900,14 @@ async function translateHTMLUnits(
         return [];
     }
 
-    console.log(`translateHTMLUnits: ${units.length} units`);
-
-    const storage = await getStorage([
-        STORAGE_KEYS.API_KEY,
-        STORAGE_KEYS.API_ENDPOINT,
-        STORAGE_KEYS.API_TYPE,
-        STORAGE_KEYS.MODEL_NAME,
-        STORAGE_KEYS.PROVIDER_SETTINGS,
-        STORAGE_KEYS.SETTINGS_MODE,
-        STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
-        STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE,
-        STORAGE_KEYS.REDACTION_MODE,
-    ]);
-
-    const profile = resolveTranslationProfile(storage, { targetLanguage });
+    const profile = resolveTranslationProfile(
+        await getStorage(TRANSLATION_STORAGE_KEYS),
+        { targetLanguage },
+    );
+    setDebugMode(profile.debugMode);
     const settings = profile.provider;
 
-    if (!settings.apiEndpoint || (!settings.apiKey && settings.apiType !== "ollama")) {
+    if (!hasUsableProviderSettings(settings)) {
         throw new Error(
             "API Key or Endpoint not set. Please configure in extension settings.",
         );
@@ -1138,7 +927,7 @@ async function translateHTMLUnits(
 
     const batches = batchHTMLUnits(units);
     const totalBatches = batches.length;
-    console.log(`translateHTMLUnits: created ${totalBatches} batches`);
+    debugLog(`translateHTMLUnits: ${units.length} units in ${totalBatches} batches`);
 
     const reportBatchResults = (
         batchResults: HTMLTranslationResult[],
@@ -1180,7 +969,7 @@ async function translateHTMLUnits(
         const subBatchLabel = meta.subBatchIndex
             ? ` part ${meta.subBatchIndex}/${meta.subBatchCount}`
             : "";
-        console.log(
+        debugLog(
             `translateHTMLUnits: starting batch ${meta.batchIndex}/${meta.batchCount}${subBatchLabel} (${meta.batchSize} units)`,
         );
     };
@@ -1189,7 +978,7 @@ async function translateHTMLUnits(
         const subBatchLabel = meta.subBatchIndex
             ? ` part ${meta.subBatchIndex}/${meta.subBatchCount}`
             : "";
-        console.log(
+        debugLog(
             `translateHTMLUnits: completed batch ${meta.batchIndex}/${meta.batchCount}${subBatchLabel} (${batchErrors} errors)`,
         );
     };
@@ -1314,47 +1103,42 @@ async function translateHTMLUnits(
     return allResults;
 }
 
+/** AI SDK arguments shared by streaming and non-streaming selected-text requests. */
+function buildSelectedTextCall({
+    settings,
+    textToTranslate,
+}: SelectedTextTranslationRequest) {
+    const modelName = resolveSelectedModelName(settings);
+    const isInstruct = isInstructModelName(modelName);
+    const buildPrompt = isInstruct ? buildInstructPrompt : buildStandardPrompt;
+    return {
+        model: resolveProviderModel(
+            settings.apiType,
+            settings.apiKey,
+            settings.apiEndpoint,
+            modelName,
+        ),
+        ...(settings.reasoning ? { reasoning: settings.reasoning } : {}),
+        system: isInstruct ? INSTRUCT_SYSTEM_PROMPT : DEFAULT_SYSTEM_PROMPT,
+        prompt: buildPrompt(settings.translationInstructions, textToTranslate),
+    };
+}
+
 async function streamSelectedTranslation(
-    target: TranslationTarget,
-    requestId: string,
-    textToTranslate: string,
-    apiKey: string,
-    apiEndpoint: string,
-    apiType: Provider,
-    modelName: string,
-    translationInstructions: string,
-    detectedLanguageName: string | null = null,
-    targetLanguageName: string | null = null,
-    restoreTranslatedOutput: ((translatedText: string) => string) | null = null,
-    reasoning?: EffectiveProviderSettings["reasoning"],
+    request: SelectedTextTranslationRequest,
 ): Promise<string | null> {
-    const { tabId, frameId } = target;
+    const { tabId, frameId, requestId, restoreTranslatedOutput } = request;
+    const provider = request.settings.apiType;
     cancelActiveStream(tabId);
 
-    const userInstructions = translationInstructions || DEFAULT_TRANSLATION_INSTRUCTIONS;
-    const provider = apiType && PROVIDERS.includes(apiType) ? apiType : "openai";
-    const selectedModelName =
-        modelName ||
-        PROVIDER_DEFAULTS[provider]?.modelName ||
-        PROVIDER_DEFAULTS.openai?.modelName;
-    const shouldUseInstructPrompt =
-        typeof selectedModelName === "string" && isInstructModelName(selectedModelName);
-    const prompt = shouldUseInstructPrompt
-        ? buildInstructPrompt(userInstructions, textToTranslate)
-        : buildStandardPrompt(userInstructions, textToTranslate);
-    const systemPrompt = shouldUseInstructPrompt
-        ? INSTRUCT_SYSTEM_PROMPT
-        : DEFAULT_SYSTEM_PROMPT;
-    const model = resolveProviderModel(provider, apiKey, apiEndpoint, selectedModelName);
-
+    const callOptions = buildSelectedTextCall(request);
     const controller = new AbortController();
     const port = chrome.tabs.connect(tabId, { name: STREAM_PORT_NAME, frameId });
     const streamState: StreamState = {
-        requestId,
+        request,
         controller,
         port,
         throttleTimer: null,
-        pendingText: "",
         keepAliveTimer: startStreamKeepAlive(),
     };
 
@@ -1371,52 +1155,37 @@ async function streamSelectedTranslation(
     });
 
     try {
-        const result = await streamText({
-            model,
-            ...(reasoning ? { reasoning } : {}),
-            system: systemPrompt,
-            prompt,
-            abortSignal: controller.signal,
-        });
+        const result = streamText({ ...callOptions, abortSignal: controller.signal });
 
         let translation = "";
         let reasoningText = "";
+        const renderTranslation = () =>
+            restoreTranslatedOutput(pickFirstUsableTranslation(provider, [translation]));
+
         for await (const part of result.fullStream) {
             if (part.type === "text-delta") {
                 translation += part.text;
-                const streamedText = pickFirstUsableTranslation(provider, [translation]);
-                if (streamedText !== "") {
-                    scheduleStreamUpdate(
-                        streamState,
-                        restoreTranslatedOutput
-                            ? restoreTranslatedOutput(streamedText)
-                            : streamedText,
-                        detectedLanguageName,
-                        targetLanguageName,
-                    );
-                }
+                scheduleStreamUpdate(streamState, renderTranslation);
             } else if (part.type === "reasoning-delta" && typeof part.text === "string") {
                 reasoningText += part.text;
             }
+        }
+
+        // The AI SDK ends an aborted stream normally instead of throwing.
+        if (controller.signal.aborted) {
+            return null;
         }
 
         const finalText = pickFirstUsableTranslation(provider, [
             translation,
             extractThinkTaggedFallback(provider, reasoningText),
         ]);
-
-        if (!finalText || finalText.trim() === "") {
+        if (!finalText) {
             throw new Error("API returned no translation text.");
         }
-        const restoredFinalText = restoreTranslatedOutput
-            ? restoreTranslatedOutput(finalText)
-            : finalText;
-        flushStreamUpdate(
-            streamState,
-            restoredFinalText,
-            detectedLanguageName,
-            targetLanguageName,
-        );
+
+        const restoredFinalText = restoreTranslatedOutput(finalText);
+        sendStreamUpdate(streamState, restoredFinalText);
         return restoredFinalText;
     } catch (error) {
         if (controller.signal.aborted || (error as any)?.name === "AbortError") {
@@ -1429,80 +1198,35 @@ async function streamSelectedTranslation(
         if (activeStreams.get(tabId) === streamState) {
             activeStreams.delete(tabId);
         }
-        if (streamState.throttleTimer) {
-            clearTimeout(streamState.throttleTimer);
-        }
-        if (streamState.keepAliveTimer) {
-            clearInterval(streamState.keepAliveTimer);
-        }
-        if (streamState.port) {
-            try {
-                streamState.port.disconnect();
-            } catch (error) {
-                console.warn("Could not disconnect stream port:", error);
-            }
-        }
+        closeStream(streamState);
     }
 }
 
-async function translateTextApiCall(
-    textToTranslate: string,
-    apiKey: string,
-    apiEndpoint: string,
-    apiType: Provider,
-    isFullPage: boolean,
-    modelName: string,
-    translationInstructions: string,
-    reasoning?: EffectiveProviderSettings["reasoning"],
+async function translateSelectedText(
+    request: SelectedTextTranslationRequest,
 ): Promise<string> {
-    console.log(
-        `Sending text to AI SDK (${apiType}). FullPage: ${isFullPage}. Text length: ${textToTranslate.length}`,
-    );
-
-    const userInstructions = translationInstructions || DEFAULT_TRANSLATION_INSTRUCTIONS;
-    const provider = apiType && PROVIDERS.includes(apiType) ? apiType : "openai";
-    const selectedModelName =
-        modelName ||
-        PROVIDER_DEFAULTS[provider]?.modelName ||
-        PROVIDER_DEFAULTS.openai?.modelName;
-    const shouldUseInstructPrompt =
-        typeof selectedModelName === "string" && isInstructModelName(selectedModelName);
-    const prompt = shouldUseInstructPrompt
-        ? buildInstructPrompt(userInstructions, textToTranslate)
-        : buildStandardPrompt(userInstructions, textToTranslate);
-    const systemPrompt = shouldUseInstructPrompt
-        ? INSTRUCT_SYSTEM_PROMPT
-        : DEFAULT_SYSTEM_PROMPT;
-    const model = resolveProviderModel(provider, apiKey, apiEndpoint, selectedModelName);
+    const provider = request.settings.apiType;
+    const callOptions = buildSelectedTextCall(request);
 
     try {
         const result = await withRateLimitRetry(
-            () =>
-                generateText({
-                    model,
-                    ...(reasoning ? { reasoning } : {}),
-                    system: systemPrompt,
-                    prompt,
-                }),
-            "translateTextApiCall",
-        );
-
-        const fallbackFromBody = extractFallbackTranslationFromResponseBody(
-            result.finalStep.response?.body,
-            provider,
+            () => generateText(callOptions),
+            "translateSelectedText",
         );
 
         const translation = pickFirstUsableTranslation(provider, [
             result.text || "",
-            fallbackFromBody,
+            extractFallbackTranslationFromResponseBody(
+                result.finalStep.response?.body,
+                provider,
+            ),
             extractThinkTaggedFallback(provider, result.finalStep.reasoningText || ""),
         ]);
-
-        if (!translation || translation.trim() === "") {
+        if (!translation) {
             throw new Error("API returned no translation text.");
         }
 
-        return translation.trim();
+        return translation;
     } catch (error) {
         const summary = summarizeApiError(error);
         console.error("AI SDK translation error:", summary.debug);
@@ -1510,540 +1234,173 @@ async function translateTextApiCall(
     }
 }
 
-async function getSettingsAndTranslate(
-    textToTranslate: string,
-    target: TranslationTarget,
-    isFullPage: boolean,
-    requestId: string | null = null,
-): Promise<void> {
-    const { tabId } = target;
-    console.log("getSettingsAndTranslate called.", {
-        textToTranslate,
-        tabId,
-        isFullPage,
-    });
-
-    const storage = await getStorage([
-        STORAGE_KEYS.API_KEY,
-        STORAGE_KEYS.API_ENDPOINT,
-        STORAGE_KEYS.API_TYPE,
-        STORAGE_KEYS.MODEL_NAME,
-        STORAGE_KEYS.PROVIDER_SETTINGS,
-        STORAGE_KEYS.SETTINGS_MODE,
-        STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
-        STORAGE_KEYS.DEBUG_MODE,
-        STORAGE_KEYS.REDACTION_MODE,
-    ]);
-    const profile = resolveTranslationProfile(storage);
-    const debugModeEnabled = profile.debugMode;
-
-    // Redact sensitive data before it reaches any provider API.
-    const preparedInput = prepareTranslationInput(textToTranslate, profile.redactionMode);
-    textToTranslate = preparedInput.text;
-
-    const mode = profile.mode;
-    const settings = profile.provider;
-
-    const {
-        apiKey: finalKey,
-        apiEndpoint: finalEndpoint,
-        apiType: finalType,
-        modelName: finalModel,
-        translationInstructions: finalInstructions,
-    } = settings;
-    const selectedModelName = resolveSelectedModelName(settings);
-
-    const resolvedRequestId = requestId || createRequestId();
-
-    if (debugModeEnabled) {
-        console.log("[AI Translator Debug] Translation request", {
-            requestId: resolvedRequestId,
-            tabId,
-            isFullPage,
-            provider: finalType,
-            endpoint: finalEndpoint,
-            model: selectedModelName,
-            textLength: textToTranslate.length,
-        });
-    }
-
-    if (!hasUsableProviderSettings(settings)) {
-        const errorMsg = t(
-            "errorApiKeyOrEndpointNotSet",
-            "Translation error: API key or endpoint not set. Add them in the extension settings.",
-        );
-        console.error(errorMsg);
-        const debugInfo = debugModeEnabled
-            ? buildDebugErrorDetails(new Error(errorMsg), "settings-validation", {
-                  tabId,
-                  isFullPage,
-                  provider: finalType,
-                  endpointConfigured: Boolean(finalEndpoint),
-                  hasApiKey: Boolean(finalKey),
+const selectedTextAdapters: SelectedTextTranslationAdapters = {
+    notifyLoading: (request) =>
+        displayRequestUpdate(request, {
+            text: t("contentTranslating", "Translating..."),
+            isLoading: true,
+        }),
+    notifySuccess: (request, text) => displayRequestUpdate(request, { text }),
+    notifyError: (request, error, context, meta) => {
+        console.error("Translation error:", error);
+        const debugInfo = request.debugModeEnabled
+            ? buildDebugErrorDetails(error, context, {
+                  ...meta,
+                  detectedLanguage: request.detectedLanguage || undefined,
+                  targetLanguageLabel: request.targetLanguageName || undefined,
               })
-            : null;
-        notifyContentScript(
-            target,
-            errorMsg,
-            isFullPage,
-            true,
-            false,
-            resolvedRequestId,
+            : undefined;
+        debugError("Selected translation failed", {
+            requestId: request.requestId,
             debugInfo,
-        );
-        return;
-    }
-
-    if (!isFullPage) {
-        void runSelectedTextTranslationRequest(
-            {
-                ...target,
-                requestId: resolvedRequestId,
-                textToTranslate,
-                settings,
-                mode,
-                debugModeEnabled,
-                detectedLanguage: null,
-                detectedLanguageName: null,
-                targetLanguageName: null,
-                restoreTranslatedOutput: preparedInput.restoreTranslatedOutput,
-                debugContexts: {
-                    nonStreaming: "selected-translation",
-                    streaming: "selected-translation-stream",
-                },
-            },
-            {
-                notifyLoading: notifySelectedTranslationLoading,
-                notifySuccess: notifySelectedTranslationSuccess,
-                notifyError: notifySelectedTranslationError,
-                stream: (request) =>
-                    streamSelectedTranslation(
-                        request,
-                        request.requestId,
-                        request.textToTranslate,
-                        request.settings.apiKey,
-                        request.settings.apiEndpoint,
-                        request.settings.apiType,
-                        resolveSelectedModelName(request.settings),
-                        request.settings.translationInstructions,
-                        request.detectedLanguageName,
-                        request.targetLanguageName,
-                        request.restoreTranslatedOutput,
-                        request.settings.reasoning,
-                    ),
-                translate: (request) =>
-                    translateTextApiCall(
-                        request.textToTranslate,
-                        request.settings.apiKey,
-                        request.settings.apiEndpoint,
-                        request.settings.apiType,
-                        false,
-                        resolveSelectedModelName(request.settings),
-                        request.settings.translationInstructions,
-                        request.settings.reasoning,
-                    ),
-            },
-        );
-        return;
-    }
-
-    console.log(
-        "Attempting to call translateTextApiCall with resolved provider settings.",
-    );
-
-    translateTextApiCall(
-        textToTranslate,
-        finalKey,
-        finalEndpoint,
-        finalType,
-        isFullPage,
-        finalModel,
-        finalInstructions,
-        settings.reasoning,
-    )
-        .then((translation) => {
-            console.log("Translation received (length):", translation.length);
-            notifyContentScript(
-                target,
-                preparedInput.restoreTranslatedOutput(translation),
-                isFullPage,
-                false,
-                false,
-                resolvedRequestId,
-            );
-        })
-        .catch((error) => {
-            console.error("Translation error:", error);
-            const errorMsg = getTranslationErrorMessage(error);
-            const debugInfo = debugModeEnabled
-                ? buildDebugErrorDetails(error, "full-page-translation", {
-                      tabId,
-                      provider: finalType,
-                      model: selectedModelName,
-                      mode,
-                  })
-                : null;
-            if (debugModeEnabled) {
-                console.error("[AI Translator Debug] Full-page translation failed", {
-                    requestId: resolvedRequestId,
-                    debugInfo,
-                });
-            }
-            notifyContentScript(
-                target,
-                errorMsg,
-                isFullPage,
-                true,
-                false,
-                resolvedRequestId,
-                debugInfo,
-            );
         });
-}
+        displayRequestUpdate(request, {
+            text: getTranslationErrorMessage(error),
+            isError: true,
+            debugInfo,
+        });
+    },
+    stream: streamSelectedTranslation,
+    translate: translateSelectedText,
+};
 
-async function getSettingsAndTranslateWithDetection(
-    textToTranslate: string,
+/**
+ * Translates selected HTML and shows the result in a popup. The selection
+ * button passes the language it detected; the context menu has none.
+ */
+async function translateSelection(
+    html: string,
     target: TranslationTarget,
-    isFullPage: boolean,
-    detectedLanguage: string | null,
-    detectedLanguageName: string | null,
-    requestId: string | null = null,
+    detected: DetectedLanguage | null = null,
 ): Promise<void> {
-    const { tabId } = target;
-    console.log("getSettingsAndTranslateWithDetection called.", {
-        textToTranslate,
-        tabId,
-        isFullPage,
-        detectedLanguage,
-        detectedLanguageName,
-    });
-
     // Ensure the fire-and-forget i18n initialization has settled before reading
     // the active locale.  Without this, the first request after an MV3
     // service-worker wake can resolve display names against the default "en"
     // locale instead of the user's chosen UI language.
     await ensureI18nReady();
 
-    const storage = await getStorage([
-        STORAGE_KEYS.API_KEY,
-        STORAGE_KEYS.API_ENDPOINT,
-        STORAGE_KEYS.API_TYPE,
-        STORAGE_KEYS.MODEL_NAME,
-        STORAGE_KEYS.PROVIDER_SETTINGS,
-        STORAGE_KEYS.SETTINGS_MODE,
-        STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
-        STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE,
-        STORAGE_KEYS.EXTRA_INSTRUCTIONS,
-        STORAGE_KEYS.DEBUG_MODE,
-        STORAGE_KEYS.REDACTION_MODE,
-    ]);
-    const profile = resolveTranslationProfile(storage, {
-        detectedLanguage,
-        detectedLanguageName,
-        locale: getActiveUILocale(),
-        useDetectedLanguageInstructions: true,
-    });
-    const debugModeEnabled = profile.debugMode;
-
-    // Redact sensitive data before it reaches any provider API.
-    const preparedInput = prepareTranslationInput(textToTranslate, profile.redactionMode);
-    textToTranslate = preparedInput.text;
-
-    const mode = profile.mode;
+    const profile = resolveTranslationProfile(
+        await getStorage(TRANSLATION_STORAGE_KEYS),
+        // The content script names the detected language in the interface
+        // language, so the target has to be named the same way.
+        { detected, locale: detected ? getActiveUILocale() : undefined },
+    );
+    setDebugMode(profile.debugMode);
     const settings = profile.provider;
 
-    const {
-        apiKey: finalKey,
-        apiEndpoint: finalEndpoint,
-        apiType: finalType,
-        modelName: finalModel,
-        translationInstructions: finalInstructions,
-    } = settings;
-    const selectedModelName = resolveSelectedModelName(settings);
+    // Redact sensitive data before it reaches any provider API.
+    const preparedInput = prepareTranslationInput(html, profile.redactionMode);
+    const contextSuffix = detected ? "-detection" : "";
+    const request: SelectedTextTranslationRequest = {
+        ...target,
+        requestId: createRequestId(),
+        textToTranslate: preparedInput.text,
+        settings,
+        mode: profile.mode,
+        debugModeEnabled: profile.debugMode,
+        detectedLanguage: detected?.language ?? null,
+        detectedLanguageName: detected?.languageName ?? null,
+        targetLanguageName: profile.targetLanguageLabel,
+        restoreTranslatedOutput: preparedInput.restoreTranslatedOutput,
+        debugContexts: {
+            nonStreaming: `selected-translation${contextSuffix}`,
+            streaming: `selected-translation-stream${contextSuffix}`,
+        },
+    };
 
-    const targetLanguageLabel = profile.targetLanguageLabel;
-
-    const resolvedRequestId = requestId || createRequestId();
-
-    if (debugModeEnabled) {
-        console.log("[AI Translator Debug] Translation request (detection)", {
-            requestId: resolvedRequestId,
-            tabId,
-            isFullPage,
-            provider: finalType,
-            endpoint: finalEndpoint,
-            model: selectedModelName,
-            detectedLanguage,
-            detectedLanguageName,
-            targetLanguageLabel,
-            textLength: textToTranslate.length,
-        });
-    }
+    debugLog("Translation request", {
+        requestId: request.requestId,
+        tabId: target.tabId,
+        provider: settings.apiType,
+        endpoint: settings.apiEndpoint,
+        model: resolveSelectedModelName(settings),
+        detectedLanguage: request.detectedLanguage,
+        targetLanguageLabel: request.targetLanguageName,
+        textLength: request.textToTranslate.length,
+    });
 
     if (!hasUsableProviderSettings(settings)) {
-        const errorMsg = t(
+        const text = t(
             "errorApiKeyOrEndpointNotSet",
             "Translation error: API key or endpoint not set. Add them in the extension settings.",
         );
-        console.error(errorMsg);
-        const debugInfo = debugModeEnabled
-            ? buildDebugErrorDetails(
-                  new Error(errorMsg),
-                  "settings-validation-detection",
-                  {
-                      tabId,
-                      isFullPage,
-                      provider: finalType,
-                      endpointConfigured: Boolean(finalEndpoint),
-                      hasApiKey: Boolean(finalKey),
-                      detectedLanguage,
-                      targetLanguageLabel,
-                  },
-              )
-            : null;
-        notifyContentScriptWithDetection(
-            target,
-            errorMsg,
-            isFullPage,
-            true,
-            false,
-            detectedLanguageName,
-            targetLanguageLabel,
-            resolvedRequestId,
-            debugInfo,
-        );
-        return;
-    }
-
-    if (!isFullPage) {
-        void runSelectedTextTranslationRequest(
-            {
-                ...target,
-                requestId: resolvedRequestId,
-                textToTranslate,
-                settings,
-                mode,
-                debugModeEnabled,
-                detectedLanguage,
-                detectedLanguageName,
-                targetLanguageName: targetLanguageLabel,
-                restoreTranslatedOutput: preparedInput.restoreTranslatedOutput,
-                debugContexts: {
-                    nonStreaming: "selected-translation-detection",
-                    streaming: "selected-translation-stream-detection",
-                },
-            },
-            {
-                notifyLoading: notifySelectedTranslationLoading,
-                notifySuccess: notifySelectedTranslationSuccess,
-                notifyError: notifySelectedTranslationError,
-                stream: (request) =>
-                    streamSelectedTranslation(
-                        request,
-                        request.requestId,
-                        request.textToTranslate,
-                        request.settings.apiKey,
-                        request.settings.apiEndpoint,
-                        request.settings.apiType,
-                        resolveSelectedModelName(request.settings),
-                        request.settings.translationInstructions,
-                        request.detectedLanguageName,
-                        request.targetLanguageName,
-                        request.restoreTranslatedOutput,
-                        request.settings.reasoning,
-                    ),
-                translate: (request) =>
-                    translateTextApiCall(
-                        request.textToTranslate,
-                        request.settings.apiKey,
-                        request.settings.apiEndpoint,
-                        request.settings.apiType,
-                        false,
-                        resolveSelectedModelName(request.settings),
-                        request.settings.translationInstructions,
-                        request.settings.reasoning,
-                    ),
-            },
-        );
-        return;
-    }
-
-    console.log("Attempting to call translateTextApiCall with detected language.", {
-        detectedLanguageName,
-        targetLanguageLabel,
-    });
-
-    translateTextApiCall(
-        textToTranslate,
-        finalKey,
-        finalEndpoint,
-        finalType,
-        isFullPage,
-        finalModel,
-        finalInstructions,
-        settings.reasoning,
-    )
-        .then((translation) => {
-            console.log("Translation received (length):", translation.length);
-            notifyContentScriptWithDetection(
-                target,
-                preparedInput.restoreTranslatedOutput(translation),
-                isFullPage,
-                false,
-                false,
-                detectedLanguageName,
-                targetLanguageLabel,
-                resolvedRequestId,
-            );
-        })
-        .catch((error) => {
-            console.error("Translation error:", error);
-            const errorMsg = getTranslationErrorMessage(error);
-            const debugInfo = debugModeEnabled
-                ? buildDebugErrorDetails(error, "full-page-translation-detection", {
-                      tabId,
-                      provider: finalType,
-                      model: selectedModelName,
-                      mode,
-                      detectedLanguage,
-                      targetLanguageLabel,
-                  })
-                : null;
-            if (debugModeEnabled) {
-                console.error(
-                    "[AI Translator Debug] Full-page translation with detection failed",
-                    {
-                        requestId: resolvedRequestId,
-                        debugInfo,
-                    },
-                );
-            }
-            notifyContentScriptWithDetection(
-                target,
-                errorMsg,
-                isFullPage,
-                true,
-                false,
-                detectedLanguageName,
-                targetLanguageLabel,
-                resolvedRequestId,
-                debugInfo,
-            );
+        console.error(text);
+        displayRequestUpdate(request, {
+            text,
+            isError: true,
+            debugInfo: request.debugModeEnabled
+                ? buildDebugErrorDetails(
+                      new Error(text),
+                      `settings-validation${contextSuffix}`,
+                      {
+                          tabId: target.tabId,
+                          provider: settings.apiType,
+                          endpointConfigured: Boolean(settings.apiEndpoint),
+                          hasApiKey: Boolean(settings.apiKey),
+                          detectedLanguage: request.detectedLanguage || undefined,
+                          targetLanguageLabel: request.targetLanguageName,
+                      },
+                  )
+                : undefined,
         });
+        return;
+    }
+
+    await runSelectedTextTranslationRequest(request, selectedTextAdapters);
 }
 
-const messageListener: MessageListener = (
-    request: any,
-    sender: chrome.runtime.MessageSender,
-    sendResponse: SendResponse,
-) => {
-    if (request.action === "cancelTranslation") {
-        if (sender.tab?.id) {
-            cancelActiveStream(sender.tab.id, request.requestId);
-        }
-        sendResponse({ status: "ok" });
-        return undefined;
-    }
+const messageListener: MessageListener = (message, sender, sendResponse) => {
+    const request = message as ContentToBackgroundMessage;
+    const tabId = sender.tab?.id;
+    const frameId = sender.frameId ?? 0;
 
-    if (request.action === "getTargetLanguage") {
-        getStorage([
-            STORAGE_KEYS.SETTINGS_MODE,
-            STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
-            STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE,
-        ])
-            .then((settings) => {
-                const profile = resolveTranslationProfile(settings);
-                sendResponse({ targetLanguage: profile.targetLanguage });
-            })
-            .catch((error) => {
-                console.error("Error getting target language:", error);
-                sendResponse({ targetLanguage: BASIC_TARGET_LANGUAGE_DEFAULT });
-            });
-        return true;
-    }
-
-    if (request.action === "getTranslationContext") {
-        getStorage([
-            STORAGE_KEYS.API_KEY,
-            STORAGE_KEYS.API_ENDPOINT,
-            STORAGE_KEYS.API_TYPE,
-            STORAGE_KEYS.MODEL_NAME,
-            STORAGE_KEYS.PROVIDER_SETTINGS,
-            STORAGE_KEYS.SETTINGS_MODE,
-            STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
-            STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE,
-        ])
-            .then((storage) => {
-                const profile = resolveTranslationProfile(storage);
-                const settings = profile.provider;
-
-                sendResponse({
-                    provider: settings.apiType,
-                    endpoint: settings.apiEndpoint,
-                    model: settings.modelName,
-                    targetLanguage: profile.targetLanguage,
-                    translationInstructions: settings.translationInstructions,
-                });
-            })
-            .catch((error) => {
-                console.error("Error getting translation context:", error);
-                sendResponse({
-                    provider: "openai",
-                    endpoint: PROVIDER_DEFAULTS.openai?.apiEndpoint,
-                    model: PROVIDER_DEFAULTS.openai?.modelName,
-                    targetLanguage: BASIC_TARGET_LANGUAGE_DEFAULT,
-                    translationInstructions: DEFAULT_TRANSLATION_INSTRUCTIONS,
-                });
-            });
-        return true;
-    }
-
-    if (request.action === "translateSelectedHtmlWithDetection") {
-        if (!sender.tab?.id) {
-            sendResponse({ status: "error", message: "No sender tab ID" });
+    switch (request.action) {
+        case "cancelTranslation":
+            if (tabId) {
+                cancelActiveStream(tabId, request.requestId);
+            }
+            sendResponse({ status: "ok" });
             return undefined;
-        }
 
-        if (!request.html) {
-            sendResponse({ status: "error", message: "No HTML provided" });
+        case "loadLanguageDetector":
+            if (!tabId) {
+                sendResponse({ status: "error", message: "No sender tab ID" });
+                return undefined;
+            }
+            chrome.scripting
+                .executeScript({
+                    target: { tabId, frameIds: [frameId] },
+                    files: ["eld-bundle.js"],
+                })
+                .then(
+                    () => sendResponse({ status: "ok" }),
+                    (error) => {
+                        console.error("Could not load the language detector:", error);
+                        sendResponse({ status: "error", message: String(error) });
+                    },
+                );
+            return true;
+
+        case "translateSelectedHtmlWithDetection":
+            if (!tabId) {
+                sendResponse({ status: "error", message: "No sender tab ID" });
+                return undefined;
+            }
+            if (!request.html) {
+                sendResponse({ status: "error", message: "No HTML provided" });
+                return undefined;
+            }
+            void translateSelection(
+                request.html,
+                { tabId, frameId },
+                {
+                    language: request.detectedLanguage ?? null,
+                    languageName: request.detectedLanguageName ?? null,
+                },
+            );
+            sendResponse({ status: "ok" });
             return undefined;
-        }
-
-        const requestId = createRequestId();
-        getSettingsAndTranslateWithDetection(
-            request.html,
-            { tabId: sender.tab.id, frameId: sender.frameId ?? 0 },
-            false,
-            request.detectedLanguage,
-            request.detectedLanguageName,
-            requestId,
-        );
-        sendResponse({ status: "ok" });
-        return undefined;
     }
-
-    if (request.action === "translateSelectedHtml") {
-        if (!sender.tab?.id) {
-            sendResponse({ status: "error", message: "No sender tab ID" });
-            return undefined;
-        }
-
-        if (!request.html) {
-            sendResponse({ status: "error", message: "No HTML provided" });
-            return undefined;
-        }
-
-        const requestId = createRequestId();
-        getSettingsAndTranslate(
-            request.html,
-            { tabId: sender.tab.id, frameId: sender.frameId ?? 0 },
-            false,
-            requestId,
-        );
-        sendResponse({ status: "ok" });
-        return undefined;
-    }
-    return undefined;
 };
 
 const onConnect = (port: chrome.runtime.Port): void => {
@@ -2199,81 +1556,51 @@ chrome.runtime.onMessage.addListener(messageListener);
 chrome.runtime.onConnect.addListener(onConnect);
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-    console.log("Context menu item clicked.", info, tab);
-    if (!tab || !tab.id) {
+    const tabId = tab?.id;
+    if (!tabId) {
         console.error("Cannot get tab ID.");
         return;
     }
-    const tabId = tab.id;
-    const target = {
-        tabId,
-        frameId: info.menuItemId === "translateSelectedText" ? info.frameId ?? 0 : 0,
-    };
 
-    try {
-        await ensureContentScriptInjected(target);
-    } catch (error) {
-        console.error("Could not inject content script. Aborting operation.", error);
-        return;
-    }
-
-    if (info.menuItemId === "translateSelectedText" && info.selectionText) {
-        console.log("Action: Translate Selected Text - Getting HTML content");
-        chrome.tabs.sendMessage(tabId, { action: "extractSelectedHtml" }, { frameId: target.frameId }, (response) => {
-            if (chrome.runtime.lastError) {
-                console.error(
-                    "Error getting selected HTML:",
-                    chrome.runtime.lastError.message,
-                );
-                notifyContentScript(
-                    target,
-                    t(
-                        "errorCouldNotExtractSelectedContent",
-                        "Could not extract selected content",
-                    ),
-                    false,
-                    true,
-                    false,
-                );
-                return;
-            }
-
-            if (response && response.html) {
-                console.log("Received selected HTML:", response.html);
-                const requestId = createRequestId();
-                getSettingsAndTranslate(response.html, target, false, requestId);
-            } else {
-                console.warn(
-                    "No HTML content received from content script; falling back to selectionText.",
-                );
-                const requestId = createRequestId();
-                getSettingsAndTranslate(info.selectionText || "", target, false, requestId);
-            }
-        });
-    } else if (info.menuItemId === "translateFullPage") {
-        console.log("Action: Translate Full Page requested for tab:", tabId);
-
+    if (info.menuItemId === "translateFullPage") {
         // Target only the top frame. The content script runs in all_frames, so
         // an untargeted sendMessage would broadcast to every subframe — each
         // (including cross-origin ad/embed iframes) would independently spin up
         // its own translation run, batches, and loading indicator, multiplying
         // API cost and cluttering the UI.
-        chrome.tabs.sendMessage(
-            tabId,
-            { action: "startElementTranslation" },
-            { frameId: 0 },
-            (response) => {
-                if (chrome.runtime.lastError) {
-                    console.error(
-                        "Error starting full page translation:",
-                        chrome.runtime.lastError.message,
-                    );
-                    return;
-                }
-                console.log("Full page translation started:", response);
-            },
-        );
+        try {
+            await sendToContentScript(
+                { tabId, frameId: 0 },
+                { action: "startElementTranslation" },
+            );
+        } catch (error) {
+            console.error("Error starting full page translation:", error);
+        }
+        return;
     }
+
+    if (info.menuItemId !== "translateSelectedText" || !info.selectionText) {
+        return;
+    }
+
+    const target = { tabId, frameId: info.frameId ?? 0 };
+    let html: string | undefined;
+    try {
+        html = (await sendToContentScript(target, { action: "extractSelectedHtml" }))
+            ?.html;
+    } catch (error) {
+        console.error("Error getting selected HTML:", error);
+        displayTranslation(target, {
+            text: t(
+                "errorCouldNotExtractSelectedContent",
+                "Could not extract selected content",
+            ),
+            isError: true,
+        });
+        return;
+    }
+
+    void translateSelection(html || info.selectionText, target);
 });
 
 chrome.action.onClicked.addListener(() => {

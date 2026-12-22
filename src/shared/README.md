@@ -8,6 +8,6 @@
 - `runtime-jobs.ts` tracks cancellable requests and tab/frame ownership.
 - `sensitive.ts` redacts recognized sensitive text and protects quoted HTML attribute values with locally restorable placeholders.
 - `i18n.ts` resolves interface locales and loads bundled messages from `_locales/`.
-- `index.ts` exports shared modules.
+- `debug.ts` gates diagnostic logging on Debug mode. Use `debugLog` instead of `console.log`.
 
 Storage and localization helpers use browser extension APIs. Pure provider, profile, and redaction helpers can be exercised independently of the DOM.

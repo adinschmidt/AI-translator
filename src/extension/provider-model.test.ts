@@ -4,7 +4,7 @@ import type { OpenAIProviderSettings } from "@ai-sdk/openai";
 import { resolveProviderModel } from "./provider-model";
 import { PROVIDER_DEFAULTS, type Provider, type ReasoningLevel } from "../shared/constants/providers";
 import { buildCloudflareEndpoint, buildProviderModelsUrl, parseCloudflareAccountId } from "../shared/provider-behavior";
-import { resolveEffectiveProviderSettings } from "../shared/translation-profile";
+import { resolveTranslationProfile } from "../shared/translation-profile";
 
 type ProviderFetch = NonNullable<OpenAIProviderSettings["fetch"]>;
 
@@ -78,9 +78,9 @@ describe("translation provider requests", () => {
     test("Cloudflare uses the account endpoint for Basic requests and model discovery", async () => {
         const apiEndpoint = buildCloudflareEndpoint(" abc123 ");
         expect(parseCloudflareAccountId(apiEndpoint)).toBe("abc123");
-        const settings = resolveEffectiveProviderSettings({ apiType: "cloudflare", providerSettings: {
+        const settings = resolveTranslationProfile({ apiType: "cloudflare", settingsMode: "basic", providerSettings: {
             cloudflare: { apiKey: "key", apiEndpoint, modelName: "" },
-        } }, "basic");
+        } }).provider;
 
         let request: Request | undefined;
         const fetchMock = Object.assign(async (url: Parameters<ProviderFetch>[0], init?: Parameters<ProviderFetch>[1]) => {
@@ -103,10 +103,10 @@ describe("translation provider requests", () => {
         const saved = { apiType: "openai" as const, basicTargetLanguage: "fr", providerSettings: {
             openai: { apiKey: "key", apiEndpoint: "https://example.com/v1", modelName: "gpt-5-mini" },
         } };
-        const basic = resolveEffectiveProviderSettings(saved, "basic");
+        const basic = resolveTranslationProfile({ ...saved, settingsMode: "basic" }).provider;
         expect(basic.modelName).toBe("gpt-5.6-luna");
         expect(basic.apiEndpoint).toBe(PROVIDER_DEFAULTS.openai.apiEndpoint);
         expect(basic.translationInstructions).toContain("French");
-        expect(resolveEffectiveProviderSettings(saved, "advanced").modelName).toBe("gpt-5-mini");
+        expect(resolveTranslationProfile({ ...saved, settingsMode: "advanced" }).provider.modelName).toBe("gpt-5-mini");
     });
 });

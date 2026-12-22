@@ -3,7 +3,7 @@
 Bun bundles three browser entry points in `build.ts`:
 
 - `background.ts` handles context menus, provider calls through AI SDK 7, redaction, batching, retries, and cancellation. Chrome loads it as a service worker; Firefox loads it as a background script.
-- `content.ts` handles local language detection, selection buttons and popups, and collection and replacement of page text regions. Selection messages target the originating frame. Full-page translation starts in the top frame.
+- `content.ts` handles local language detection (`eld-bundle.js` is injected into a frame on its first text selection), selection buttons and popups, and collection and replacement of page text regions. Selection messages target the originating frame. Full-page translation starts in the top frame.
 - `options.ts` handles appearance, automatic settings persistence, provider configuration, and model discovery. Its markup and styles are in `assets/`.
 
 `provider-model.ts` creates provider clients and serializes translation reasoning defaults, provider-specific thinking controls, and the OpenRouter automatic-routing price ceiling.

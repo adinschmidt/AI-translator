@@ -9,7 +9,7 @@ export const MODEL_FETCHABLE_PROVIDERS = new Set<Provider>(
     Object.keys(PROVIDER_DEFAULTS) as Provider[],
 );
 
-export const OPENAI_COMPATIBLE_MODEL_ENDPOINT_PROVIDERS = new Set<Provider>([
+const OPENAI_COMPATIBLE_MODEL_ENDPOINT_PROVIDERS = new Set<Provider>([
     "openai",
     "groq",
     "grok",

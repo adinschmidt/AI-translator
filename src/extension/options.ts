@@ -23,6 +23,7 @@ import {
     providerRequiresModelApiKey,
     resolveProviderFallbackModels,
 } from "../shared/provider-behavior";
+import { debugLog, setDebugMode } from "../shared/debug";
 import { normalizeProviderSettingsMap } from "../shared/translation-profile";
 import {
     SETTINGS_MODE_BASIC,
@@ -43,6 +44,7 @@ import {
     BASIC_TARGET_LANGUAGES,
     getBasicTargetLanguageLabel,
     buildBasicTranslationInstructions,
+    isGeneratedTranslationInstructions,
 } from "../shared/constants/languages";
 import {
     getI18nMessageOrFallback,
@@ -548,7 +550,6 @@ function applyTargetLanguageToControls(
 
 async function fetchOllamaModels(baseUrl: string): Promise<string[]> {
     const url = `${baseUrl.replace(/\/+$/, "")}/api/tags`;
-    console.log("options.ts: Fetching Ollama models from:", url);
 
     try {
         const response = await fetch(url);
@@ -557,7 +558,6 @@ async function fetchOllamaModels(baseUrl: string): Promise<string[]> {
         }
         const data = await response.json();
         const models = (data.models || []).map((m: { name: string }) => m.name);
-        console.log("options.ts: Fetched Ollama models:", models);
         return models;
     } catch (error) {
         console.error("options.ts: Error fetching Ollama models:", error);
@@ -1128,8 +1128,6 @@ function updateSettingsModeUI(): void {
 }
 
 async function loadSettings(): Promise<void> {
-    console.log("options.ts: Attempting to load settings...");
-
     try {
         const result = await getStorage([
             "apiKey",
@@ -1150,8 +1148,6 @@ async function loadSettings(): Promise<void> {
             STORAGE_KEYS.UI_LANGUAGE,
         ]);
 
-        console.log("options.ts: Raw settings loaded from storage:", result);
-
         settingsMode = (result.settingsMode as SettingsMode) || SETTINGS_MODE_BASIC;
         basicTargetLanguage = result.basicTargetLanguage || BASIC_TARGET_LANGUAGE_DEFAULT;
         advancedTargetLanguage =
@@ -1163,11 +1159,8 @@ async function loadSettings(): Promise<void> {
 
         if (result.translationInstructions && !result.extraInstructions) {
             const oldInstructions = result.translationInstructions;
-            if (!oldInstructions.startsWith("Translate the following text to")) {
+            if (!isGeneratedTranslationInstructions(oldInstructions)) {
                 extraInstructions = oldInstructions;
-                console.log(
-                    "options.ts: Migrated old translationInstructions to extraInstructions",
-                );
             }
         }
 
@@ -1193,6 +1186,7 @@ async function loadSettings(): Promise<void> {
         const needsPersistDebugModeSetting = typeof result.debugMode !== "boolean";
         debugModeEnabled =
             typeof result.debugMode === "boolean" ? result.debugMode : DEBUG_MODE_DEFAULT;
+        setDebugMode(debugModeEnabled);
         const needsPersistRedactionModeSetting =
             typeof result.redactionMode === "undefined";
         redactionEnabled = result.redactionMode !== "off"; // "auto" or undefined → true
@@ -1288,10 +1282,6 @@ async function loadSettings(): Promise<void> {
         providerSettings = normalizedProviderSettings.providerSettings;
 
         if (normalizedProviderSettings.migratedLegacyProviderSettings) {
-            console.log(
-                "options.ts: Migrated legacy settings into providerSettings:",
-                providerSettings,
-            );
             setStorage({ providerSettings }).catch((error) => {
                 console.error(
                     "options.ts: Error persisting provider settings migration:",
@@ -1356,8 +1346,6 @@ function applyProviderToForm(provider: string): void {
         };
     }
 
-    console.log(`options.ts: Applying settings for provider ${provider}: `, settings);
-
     apiKeyInput.value = settings.apiKey || "";
     apiEndpointInput.value = settings.apiEndpoint || "";
     syncCloudflareAccountIdInputs();
@@ -1402,8 +1390,6 @@ function autoSaveSetting(): void {
 }
 
 async function saveSetting(): Promise<void> {
-    console.log("options.ts: saveSetting function called.");
-
     const isBasic = settingsMode === SETTINGS_MODE_BASIC;
 
     if (isBasic) {
@@ -1486,9 +1472,7 @@ async function saveSetting(): Promise<void> {
     );
     extraInstructions = extraInstructionsInput?.value.trim() || "";
 
-    console.log(
-        `options.ts: Saving for provider = ${currentProvider}: apiKey =***, apiEndpoint = ${apiEndpoint}, modelName = ${modelName}, targetLang = ${advancedTargetLanguage}`,
-    );
+    debugLog("Saving provider settings", { currentProvider, apiEndpoint, modelName });
 
     if (!isValidEndpoint(apiEndpoint)) {
         console.warn("options.ts: Invalid API Endpoint URL format.");
@@ -1512,10 +1496,6 @@ async function saveSetting(): Promise<void> {
         modelName,
     };
 
-    console.log(
-        "options.ts: Attempting to save providerSettings to chrome.storage.sync...",
-    );
-
     try {
         await setStorage({
             providerSettings,
@@ -1530,7 +1510,6 @@ async function saveSetting(): Promise<void> {
                 : "off",
             [STORAGE_KEYS.UI_THEME]: uiTheme,
         });
-        console.log("options.ts: Provider settings saved successfully.");
         displayStatus(t("optionsStatusSettingsSaved", "Settings saved"), false);
     } catch (error) {
         console.error("options.ts: Error saving settings:", error);
@@ -1560,8 +1539,6 @@ function displayStatus(message: string, isError = false): void {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("options.ts: DOMContentLoaded event fired.");
-
     await initializeI18nFromStorage();
     uiLanguagePreference = getActiveUILanguagePreference();
     populateUILanguageDropdown();
@@ -1700,9 +1677,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
             autoSaveSetting();
         });
-        console.log(
-            "options.ts: Change listener added to advanced-target-language select.",
-        );
     }
 
     if (advancedTargetLanguageCustomInput) {
@@ -1728,7 +1702,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             extraInstructions = extraInstructionsInput.value.trim();
             autoSaveSetting();
         });
-        console.log("options.ts: Input listener added to extra-instructions textarea.");
     }
 
     if (showTranslateButtonOnSelectionInput) {
@@ -1761,6 +1734,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (debugModeInput) {
         debugModeInput.addEventListener("change", () => {
             debugModeEnabled = debugModeInput.checked;
+            setDebugMode(debugModeEnabled);
             setStorage({
                 [STORAGE_KEYS.DEBUG_MODE]: debugModeEnabled,
             }).catch((error) => {
@@ -1857,7 +1831,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             const provider = apiTypeSelect.value as Provider;
             void refreshModelOptionsForProvider(provider, true);
         });
-        console.log("options.ts: Auto-save listener added to api-key input.");
     }
 
     if (apiEndpointInput) {
@@ -1886,7 +1859,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             const provider = apiTypeSelect.value as Provider;
             void refreshModelOptionsForProvider(provider, true);
         });
-        console.log("options.ts: Auto-save listener added to api-endpoint input.");
     }
 
     for (const input of cloudflareAccountIdInputs) {
@@ -1908,7 +1880,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (apiTypeSelect) {
         apiTypeSelect.addEventListener("change", (event) => {
             const selectedApiType = (event.target as HTMLSelectElement).value;
-            console.log("options.ts: Provider changed to:", selectedApiType);
+            debugLog("Provider changed to", selectedApiType);
 
             if (!providerSettings[selectedApiType]) {
                 providerSettings[selectedApiType] =
@@ -1917,7 +1889,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             applyProviderToForm(selectedApiType);
 
-            console.log("options.ts: Saving selection change to storage.");
             setStorage({
                 providerSettings,
                 apiType: selectedApiType as Provider,
@@ -1926,7 +1897,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 [STORAGE_KEYS.UI_THEME]: uiTheme,
             })
                 .then(() => {
-                    console.log("options.ts: Provider selection saved.");
                     displayStatus(
                         t("optionsStatusProviderSwitched", "Provider switched."),
                         false,
@@ -1944,7 +1914,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                     );
                 });
         });
-        console.log("options.ts: Change event listener added to api-type select.");
     }
 
     if (modelNameInput) {
@@ -2011,21 +1980,16 @@ document.addEventListener("DOMContentLoaded", async () => {
                 closeModelDropdown();
             }
         });
-        console.log("options.ts: Auto-save listener added to model-name input.");
     }
 
     if (fillDefaultEndpointButton) {
         fillDefaultEndpointButton.addEventListener("click", () => {
-            console.log("options.ts: Fill Default Endpoint button clicked.");
             const selectedApiType = apiTypeSelect.value;
             const defaults = resolveProviderDefaults(selectedApiType);
 
             if (defaults.apiEndpoint) {
                 apiEndpointInput.value = defaults.apiEndpoint;
                 setEndpointError("");
-                console.log(
-                    `options.ts: Filled endpoint with default for ${selectedApiType}: ${defaults.apiEndpoint}`,
-                );
                 invalidateModelOptionsForProvider(selectedApiType as Provider);
                 setModelListStatus(
                     t(
@@ -2048,24 +2012,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 );
             }
         });
-        console.log(
-            "options.ts: Click event listener added to fill default endpoint button.",
-        );
     } else {
         console.error("options.ts: Could not find fill default endpoint button element!");
     }
 
     if (fillDefaultModelButton) {
         fillDefaultModelButton.addEventListener("click", () => {
-            console.log("options.ts: Fill Default Model button clicked.");
             const selectedApiType = apiTypeSelect.value;
             const defaults = resolveProviderDefaults(selectedApiType);
 
             if (defaults.modelName) {
                 modelNameInput.value = defaults.modelName;
-                console.log(
-                    `options.ts: Filled model name with default for ${selectedApiType}: ${defaults.modelName}`,
-                );
                 renderModelOptions(selectedApiType as Provider, modelNameInput.value);
                 autoSaveSetting();
             } else {
@@ -2082,9 +2039,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 );
             }
         });
-        console.log(
-            "options.ts: Click event listener added to fill default model button.",
-        );
     } else {
         console.error("options.ts: Could not find fill default model button element!");
     }
@@ -2096,14 +2050,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
             const provider = apiTypeSelect.value as Provider;
-            console.log(
-                "options.ts: Refresh models button clicked for provider:",
-                provider,
-            );
             invalidateModelOptionsForProvider(provider);
             await refreshModelOptionsForProvider(provider, true);
         });
-        console.log("options.ts: Click event listener added to refresh models button.");
     }
 
     document.addEventListener("mousedown", (event) => {
@@ -2125,4 +2074,3 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 });
 
-console.log("options.ts: Script loaded.");

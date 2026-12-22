@@ -2,34 +2,11 @@ export interface BaseMessage {
     action: string;
 }
 
-import { HTML_TRANSLATION_PORT_NAME, STREAM_PORT_NAME } from "./constants/settings";
-
-export type MessageResponse =
-    | {
-          status: string;
-          message?: string;
-          error?: string;
-      }
-    | {
-          text?: string;
-          html?: string;
-          targetLanguage?: string;
-          translatedText?: string;
-          results?: unknown[];
-          requestId?: string;
-          done?: boolean;
-          elementPath?: string;
-          provider?: string;
-          endpoint?: string;
-          model?: string;
-          translationInstructions?: string;
-          batchIndex?: number;
-          batchCount?: number;
-          batchSize?: number;
-          subBatchIndex?: number;
-          subBatchCount?: number;
-          subBatchSize?: number;
-      };
+export interface MessageResponse {
+    status?: string;
+    message?: string;
+    html?: string;
+}
 
 export type MessageSender = chrome.runtime.MessageSender;
 
@@ -42,24 +19,6 @@ export type MessageListener = (
 ) => void | true;
 
 export type PortMessageListener = (message: unknown, port: chrome.runtime.Port) => void;
-
-export interface PortOnMessageEvent {
-    name: string;
-    disconnect?: () => void;
-    onDisconnect: {
-        addListener: (callback: () => void) => void;
-        removeListener: (callback: () => void) => void;
-    };
-    onMessage: {
-        addListener: (callback: PortMessageListener) => void;
-        removeListener: (callback: PortMessageListener) => void;
-    };
-    postMessage: (message: unknown) => void;
-}
-
-export type RuntimeMessage = {
-    [key: string]: unknown;
-} & BaseMessage;
 
 export interface DisplayTranslationMessage extends BaseMessage {
     action: "displayTranslation";
@@ -79,16 +38,6 @@ export interface ExtractSelectedHtmlMessage extends BaseMessage {
 
 export interface StartElementTranslationMessage extends BaseMessage {
     action: "startElementTranslation";
-    isError?: boolean;
-    errorMessage?: string;
-    debugInfo?: string;
-    translatedHtml?: string;
-    requestId?: string;
-}
-
-export interface ShowLoadingIndicatorMessage extends BaseMessage {
-    action: "showLoadingIndicator";
-    isFullPage?: boolean;
 }
 
 export interface CancelTranslationMessage extends BaseMessage {
@@ -96,12 +45,9 @@ export interface CancelTranslationMessage extends BaseMessage {
     requestId: string;
 }
 
-export interface GetTargetLanguageMessage extends BaseMessage {
-    action: "getTargetLanguage";
-}
-
-export interface GetTranslationContextMessage extends BaseMessage {
-    action: "getTranslationContext";
+/** Asks the background to inject the language detector into the sending frame. */
+export interface LoadLanguageDetectorMessage extends BaseMessage {
+    action: "loadLanguageDetector";
 }
 
 export interface TranslateSelectedHtmlWithDetectionMessage extends BaseMessage {
@@ -111,25 +57,15 @@ export interface TranslateSelectedHtmlWithDetectionMessage extends BaseMessage {
     detectedLanguageName?: string;
 }
 
-export interface TranslateSelectedHtmlMessage extends BaseMessage {
-    action: "translateSelectedHtml";
-    html: string;
-}
-
 export type BackgroundToContentMessage =
     | DisplayTranslationMessage
     | ExtractSelectedHtmlMessage
-    | StartElementTranslationMessage
-    | ShowLoadingIndicatorMessage;
+    | StartElementTranslationMessage;
 
 export type ContentToBackgroundMessage =
     | CancelTranslationMessage
-    | GetTargetLanguageMessage
-    | GetTranslationContextMessage
-    | TranslateSelectedHtmlWithDetectionMessage
-    | TranslateSelectedHtmlMessage;
-
-export type AnyExtensionMessage = BackgroundToContentMessage | ContentToBackgroundMessage;
+    | LoadLanguageDetectorMessage
+    | TranslateSelectedHtmlWithDetectionMessage;
 
 export interface StartHTMLTranslationPortMessage {
     action: "startHTMLTranslation";
@@ -158,11 +94,4 @@ export interface HtmlTranslationResultPortMessage {
     done?: boolean;
 }
 
-export type PortMessage =
-    | StartHTMLTranslationPortMessage
-    | CancelHTMLTranslationPortMessage
-    | HtmlTranslationResultPortMessage;
-
 export { HTML_TRANSLATION_PORT_NAME, STREAM_PORT_NAME } from "./constants/settings";
-
-export type PortName = typeof HTML_TRANSLATION_PORT_NAME | typeof STREAM_PORT_NAME;

@@ -1,13 +1,15 @@
 import { STORAGE_KEYS, getStorage, onStorageChanged } from "../shared/storage";
 import { selectionOverlapsSensitiveField } from "../shared/sensitive";
 import {
-    DEBUG_MODE_DEFAULT,
+    BASIC_TARGET_LANGUAGE_DEFAULT,
     UI_THEME_DARK,
     UI_THEME_DEFAULT,
     UI_THEME_LIGHT,
     UI_THEME_SYSTEM,
     type UITheme,
 } from "../shared/constants/settings";
+import { debugError, debugLog, isDebugMode, setDebugMode } from "../shared/debug";
+import { resolveTargetLanguage } from "../shared/translation-profile";
 import {
     getLanguageDisplayName,
     normalizeLanguageComparisonValue,
@@ -16,6 +18,7 @@ import {
     type BackgroundToContentMessage,
     type ContentToBackgroundMessage,
     type MessageListener,
+    type MessageResponse,
     type PortMessageListener,
     HTML_TRANSLATION_PORT_NAME,
     STREAM_PORT_NAME,
@@ -46,6 +49,7 @@ import {
     type RegionTranslationUnit,
 } from "./page-translation-run";
 
+// Firefox keeps content-script globals off `window`, so read these through `globalThis`.
 declare global {
     interface Window {
         hasRun?: boolean;
@@ -55,7 +59,7 @@ declare global {
 
     var DOMPurify:
         | {
-              sanitize: (html: string, config: any) => string;
+              sanitize: (html: string, config?: object) => string;
           }
         | undefined;
 
@@ -69,12 +73,9 @@ declare global {
         | undefined;
 }
 
-if ((window as any).hasRun) {
-    console.log("AI Translator Content Script already loaded - skipping initialization");
-} else {
+// A second injection into the same frame does nothing.
+if (!window.hasRun) {
     window.hasRun = true;
-
-    console.log("AI Translator Content Script Loaded - Top Level");
 
     const SKIP_TAGS = new Set([
         "SCRIPT",
@@ -215,7 +216,7 @@ if ((window as any).hasRun) {
 
     function getNodeSimplifiedHTML(node: Node): string {
         if (node.nodeType === Node.TEXT_NODE) {
-            return node.textContent || "";
+            return escapeHtmlText(node.textContent || "");
         }
         if (node.nodeType !== Node.ELEMENT_NODE) {
             return "";
@@ -232,41 +233,20 @@ if ((window as any).hasRun) {
     }
 
     function computeElementSimplifiedHTML(el: Element): string {
-        const tagName = el.tagName.toLowerCase();
-
         if (SKIP_TAGS.has(el.tagName)) {
             return "";
+        }
+
+        const parts = getAllowedInlineElementParts(el);
+        if (parts && !parts.close) {
+            return parts.open;
         }
 
         let childContent = "";
         for (const child of Array.from(el.childNodes)) {
             childContent += getNodeSimplifiedHTML(child);
         }
-
-        if (HTML_UNIT_ALLOWED_TAGS.has(tagName)) {
-            const attrs: string[] = [];
-            for (const attr of Array.from(el.attributes)) {
-                if (HTML_UNIT_ALLOWED_ATTRS.has(attr.name)) {
-                    if (attr.name === "href") {
-                        const sanitized = sanitizeUnitHref(attr.value);
-                        if (sanitized) {
-                            attrs.push(`href="${escapeHtmlAttr(sanitized)}"`);
-                        }
-                    } else {
-                        attrs.push(`${attr.name}="${escapeHtmlAttr(attr.value)}"`);
-                    }
-                }
-            }
-
-            if (tagName === "br" || tagName === "wbr") {
-                return `<${tagName}${attrs.length ? " " + attrs.join(" ") : ""}>`;
-            }
-
-            const attrStr = attrs.length ? " " + attrs.join(" ") : "";
-            return `<${tagName}${attrStr}>${childContent}</${tagName}>`;
-        }
-
-        return childContent;
+        return parts ? parts.open + childContent + parts.close : childContent;
     }
 
     function getAllowedInlineElementParts(
@@ -386,99 +366,48 @@ if ((window as any).hasRun) {
         return splitByWords(text, maxChars);
     }
 
-    interface Chunk {
-        html: string;
-        nodeIndices: number[];
-    }
-
-    function splitHTMLUnitByChildNodes(
-        element: Element,
-        maxChars: number = MAX_HTML_UNIT_CHARS,
-    ): Chunk[] {
-        const childNodes = Array.from(element.childNodes);
-
-        if (childNodes.length === 0) {
-            return [{ html: element.textContent || "", nodeIndices: [] }];
-        }
-
-        const chunks: Chunk[] = [];
-        let currentChunk: { parts: string[]; nodeIndices: number[]; length: number } = {
-            parts: [],
-            nodeIndices: [],
-            length: 0,
+    /**
+     * Serializes nodes into chunks of about maxChars. A node that is too long on
+     * its own is split, and every piece keeps the inline tags around it.
+     */
+    function splitNodesIntoChunks(nodes: Iterable<Node>, maxChars: number): string[] {
+        const chunks: string[] = [];
+        let current = "";
+        const flush = () => {
+            chunks.push(current);
+            current = "";
         };
 
-        for (let i = 0; i < childNodes.length; i++) {
-            const child = childNodes[i];
-            const childHTML = getNodeSimplifiedHTML(child);
-            const childLength = childHTML.length;
-
-            if (childLength === 0 && child.nodeType !== Node.ELEMENT_NODE) {
+        for (const node of nodes) {
+            const html = getNodeSimplifiedHTML(node);
+            if (current.length + html.length > maxChars) {
+                flush();
+            }
+            if (html.length <= maxChars) {
+                current += html;
                 continue;
             }
 
-            if (childLength > maxChars) {
-                if (currentChunk.parts.length > 0) {
-                    chunks.push({
-                        html: currentChunk.parts.join(""),
-                        nodeIndices: currentChunk.nodeIndices,
-                    });
-                    currentChunk = { parts: [], nodeIndices: [], length: 0 };
-                }
-
-                if (child.nodeType === Node.TEXT_NODE) {
-                    const textChunks = splitTextNodeContent(
-                        child.textContent || "",
-                        maxChars,
-                    );
-                    for (const textChunk of textChunks) {
-                        chunks.push({
-                            html: textChunk,
-                            nodeIndices: [i],
-                        });
-                    }
-                } else if (child.nodeType === Node.ELEMENT_NODE) {
-                    const subChunks = splitHTMLUnitByChildNodes(
-                        child as Element,
-                        maxChars,
-                    );
-                    for (const subChunk of subChunks) {
-                        chunks.push({
-                            html: subChunk.html,
-                            nodeIndices: [i],
-                        });
-                    }
-                }
+            if (node.nodeType === Node.TEXT_NODE) {
+                const pieces = splitTextNodeContent(node.textContent || "", maxChars);
+                chunks.push(...pieces.map(escapeHtmlText));
                 continue;
             }
 
-            if (
-                currentChunk.length + childLength > maxChars &&
-                currentChunk.parts.length > 0
-            ) {
-                chunks.push({
-                    html: currentChunk.parts.join(""),
-                    nodeIndices: currentChunk.nodeIndices,
-                });
-                currentChunk = { parts: [], nodeIndices: [], length: 0 };
+            const { open, close } = getAllowedInlineElementParts(node as Element) ?? {
+                open: "",
+                close: "",
+            };
+            for (const piece of splitNodesIntoChunks(node.childNodes, maxChars)) {
+                chunks.push(open + piece + close);
             }
-
-            currentChunk.parts.push(childHTML);
-            currentChunk.nodeIndices.push(i);
-            currentChunk.length += childLength;
         }
+        flush();
 
-        if (currentChunk.parts.length > 0) {
-            chunks.push({
-                html: currentChunk.parts.join(""),
-                nodeIndices: currentChunk.nodeIndices,
-            });
-        }
-
-        return chunks.map((chunk) => ({
-            html: chunk.html.replace(/\s+/g, " ").trim(),
-            nodeIndices: chunk.nodeIndices,
-        }));
+        // An empty chunk would never get a result, which fails its whole region.
+        return chunks
+            .map((html) => html.replace(/\s+/g, " ").trim())
+            .filter((html) => html !== "");
     }
 
     // ========================================================================
@@ -703,105 +632,6 @@ if ((window as any).hasRun) {
     }
 
     /**
-     * Splits a region into chunks if its serialized HTML exceeds MAX_HTML_UNIT_CHARS.
-     * Reuses the existing chunking logic adapted for region nodes.
-     *
-     * @param region The region to potentially split
-     * @param maxChars Maximum characters per chunk (defaults to MAX_HTML_UNIT_CHARS)
-     * @returns Array of chunks, each with HTML and node indices
-     */
-    function splitRegionByNodes(
-        region: Region,
-        maxChars: number = MAX_HTML_UNIT_CHARS,
-    ): Chunk[] {
-        const nodes = region.nodes;
-        const chunks: Chunk[] = [];
-        let currentChunk: { parts: string[]; nodeIndices: number[]; length: number } = {
-            parts: [],
-            nodeIndices: [],
-            length: 0,
-        };
-
-        for (let i = 0; i < nodes.length; i++) {
-            const node = nodes[i];
-            const nodeHTML = getNodeSimplifiedHTML(node);
-            const nodeLength = nodeHTML.length;
-
-            if (nodeLength === 0) continue;
-
-            // Handle oversized single nodes
-            if (nodeLength > maxChars) {
-                if (currentChunk.parts.length > 0) {
-                    chunks.push({
-                        html: currentChunk.parts.join(""),
-                        nodeIndices: currentChunk.nodeIndices,
-                    });
-                    currentChunk = { parts: [], nodeIndices: [], length: 0 };
-                }
-
-                if (node.nodeType === Node.TEXT_NODE) {
-                    const textChunks = splitTextNodeContent(
-                        node.textContent || "",
-                        maxChars,
-                    );
-                    for (const textChunk of textChunks) {
-                        chunks.push({ html: textChunk, nodeIndices: [i] });
-                    }
-                } else if (node.nodeType === Node.ELEMENT_NODE) {
-                    const inlineParts = getAllowedInlineElementParts(node as Element);
-                    if (inlineParts?.close) {
-                        const subChunks = splitHTMLUnitByChildNodes(
-                            node as Element,
-                            maxChars,
-                        );
-                        for (const subChunk of subChunks) {
-                            if (!subChunk.html) {
-                                continue;
-                            }
-                            chunks.push({
-                                html: `${inlineParts.open}${subChunk.html}${inlineParts.close}`,
-                                nodeIndices: [i],
-                            });
-                        }
-                    } else {
-                        chunks.push({ html: nodeHTML, nodeIndices: [i] });
-                    }
-                }
-                continue;
-            }
-
-            // Start new chunk if current would exceed limit
-            if (
-                currentChunk.length + nodeLength > maxChars &&
-                currentChunk.parts.length > 0
-            ) {
-                chunks.push({
-                    html: currentChunk.parts.join(""),
-                    nodeIndices: currentChunk.nodeIndices,
-                });
-                currentChunk = { parts: [], nodeIndices: [], length: 0 };
-            }
-
-            currentChunk.parts.push(nodeHTML);
-            currentChunk.nodeIndices.push(i);
-            currentChunk.length += nodeLength;
-        }
-
-        // Push final chunk
-        if (currentChunk.parts.length > 0) {
-            chunks.push({
-                html: currentChunk.parts.join(""),
-                nodeIndices: currentChunk.nodeIndices,
-            });
-        }
-
-        return chunks.map((c) => ({
-            html: c.html.replace(/\s+/g, " ").trim(),
-            nodeIndices: c.nodeIndices,
-        }));
-    }
-
-    /**
      * Collects region-based translation units from a single unit element.
      * For each region found, inserts markers and generates translation unit(s).
      * Handles chunking for large regions.
@@ -836,20 +666,18 @@ if ((window as any).hasRun) {
             }
 
             if (html.length > MAX_HTML_UNIT_CHARS) {
-                const chunks = splitRegionByNodes(region, MAX_HTML_UNIT_CHARS);
-                for (let i = 0; i < chunks.length; i++) {
-                    if (chunks[i].html.length > 0) {
-                        units.push({
-                            parentElement: unitEl,
-                            runId,
-                            regionId: regionId,
-                            html: chunks[i].html,
-                            ...boundaryWhitespace,
-                            chunkIndex: i,
-                            totalChunks: chunks.length,
-                        });
-                    }
-                }
+                const chunks = splitNodesIntoChunks(region.nodes, MAX_HTML_UNIT_CHARS);
+                chunks.forEach((chunk, chunkIndex) => {
+                    units.push({
+                        parentElement: unitEl,
+                        runId,
+                        regionId,
+                        html: chunk,
+                        ...boundaryWhitespace,
+                        chunkIndex,
+                        totalChunks: chunks.length,
+                    });
+                });
             } else {
                 units.push({
                     parentElement: unitEl,
@@ -984,9 +812,6 @@ if ((window as any).hasRun) {
             parentElement.removeChild(startMarker);
             parentElement.removeChild(endMarker);
 
-            console.log(
-                `applyRegionTranslation: applied ${sanitized.length} chars to region ${regionId} in ${parentElement.tagName}`,
-            );
             return true;
         } catch (error) {
             console.error(`applyRegionTranslation error for region ${regionId}:`, error);
@@ -1015,11 +840,6 @@ if ((window as any).hasRun) {
         }
         for (const marker of markers) {
             unitEl.removeChild(marker);
-        }
-        if (markers.length > 0) {
-            console.log(
-                `cleanupOrphanedMarkers: removed ${markers.length} orphaned markers from ${unitEl.tagName}`,
-            );
         }
     }
 
@@ -1264,12 +1084,12 @@ if ((window as any).hasRun) {
         }
     }
 
+    function escapeHtmlText(value: string): string {
+        return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
     function escapeHtmlAttr(value: string): string {
-        return value
-            .replace(/&/g, "&amp;")
-            .replace(/"/g, "&quot;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
+        return escapeHtmlText(value).replace(/"/g, "&quot;");
     }
 
     // Minimal unit type for translation requests (element not needed for background)
@@ -1361,7 +1181,6 @@ if ((window as any).hasRun) {
 
         traverse(document.body);
 
-        console.log(`collectRegionTranslationUnits: found ${units.length} region units`);
         return units;
     }
 
@@ -1379,7 +1198,7 @@ if ((window as any).hasRun) {
             return "";
         }
 
-        if (typeof (window as any).DOMPurify === "undefined") {
+        if (!globalThis.DOMPurify) {
             console.warn(
                 "sanitizeTranslatedHTML: DOMPurify not available, stripping all HTML",
             );
@@ -1388,11 +1207,7 @@ if ((window as any).hasRun) {
             return temp.textContent || "";
         }
 
-        const sanitized = (window as any).DOMPurify.sanitize(
-            html,
-            HTML_UNIT_DOMPURIFY_CONFIG,
-        );
-        return sanitized;
+        return globalThis.DOMPurify.sanitize(html, HTML_UNIT_DOMPURIFY_CONFIG);
     }
 
     const MAX_TEXT_SAMPLE_FOR_DETECTION = 512;
@@ -1423,15 +1238,9 @@ if ((window as any).hasRun) {
                 : trimmedText;
 
         try {
-            const ELD = (window as any).ELD;
-            if (typeof ELD === "undefined" || !ELD.detect) {
-                console.error("ELD module not loaded");
-                return null;
-            }
+            const result = globalThis.ELD?.detect(textToAnalyze);
 
-            const result = ELD.detect(textToAnalyze);
-
-            if (!result || !result.language) {
+            if (!result?.language) {
                 return null;
             }
 
@@ -1443,6 +1252,47 @@ if ((window as any).hasRun) {
         } catch (error) {
             console.error("Language detection exception:", error);
             return null;
+        }
+    }
+
+    let languageDetectorLoad: Promise<boolean> | null = null;
+
+    /**
+     * Loads the language detector into this frame. Its model takes about 10 MB
+     * of memory, so frames where nobody selects text never load it. Resolves to
+     * false on failure; the next detection then tries again.
+     */
+    function loadLanguageDetector(): Promise<boolean> {
+        languageDetectorLoad ??= (async () => {
+            if (globalThis.ELD) {
+                return true;
+            }
+            try {
+                const response = await chrome.runtime.sendMessage<
+                    ContentToBackgroundMessage,
+                    MessageResponse
+                >({ action: "loadLanguageDetector" });
+                return response.status === "ok";
+            } catch (error) {
+                console.warn("Could not load the language detector:", error);
+                return false;
+            }
+        })();
+        return languageDetectorLoad;
+    }
+
+    async function readTargetLanguage(): Promise<string> {
+        try {
+            return resolveTargetLanguage(
+                await getStorage([
+                    STORAGE_KEYS.SETTINGS_MODE,
+                    STORAGE_KEYS.BASIC_TARGET_LANGUAGE,
+                    STORAGE_KEYS.ADVANCED_TARGET_LANGUAGE,
+                ]),
+            );
+        } catch (error) {
+            console.error("Error reading the target language:", error);
+            return BASIC_TARGET_LANGUAGE_DEFAULT;
         }
     }
 
@@ -1471,38 +1321,17 @@ if ((window as any).hasRun) {
     type PopupVisualState = "default" | "loading" | "streaming" | "error";
     let showTranslateButtonOnSelectionEnabled = true;
     let keepSelectionPopupOpenEnabled = false;
-    let debugModeEnabled = DEBUG_MODE_DEFAULT;
     let uiTheme: UITheme = UI_THEME_DEFAULT;
     let systemThemeMediaQuery: MediaQueryList | null = null;
     let selectionTranslateButton: HTMLButtonElement | null = null;
     let selectionTranslateInProgress = false;
+    // Changes whenever a pending language detection stops being relevant.
+    let detectionId = 0;
     // Text of the selection whose popup was last opened from the button.
     let translatedSelectionText: string | null = null;
     let selectionListenerCleanup: (() => void) | null = null;
     let currentDetectedLanguage: string | null = null;
     let currentDetectedLanguageName: string | null = null;
-
-    function debugLog(message: string, payload?: unknown): void {
-        if (!debugModeEnabled) {
-            return;
-        }
-        if (payload === undefined) {
-            console.log("[AI Translator Debug]", message);
-            return;
-        }
-        console.log("[AI Translator Debug]", message, payload);
-    }
-
-    function debugError(message: string, payload?: unknown): void {
-        if (!debugModeEnabled) {
-            return;
-        }
-        if (payload === undefined) {
-            console.error("[AI Translator Debug]", message);
-            return;
-        }
-        console.error("[AI Translator Debug]", message, payload);
-    }
 
     function normalizeUITheme(value: unknown): UITheme {
         return value === UI_THEME_LIGHT ||
@@ -1646,9 +1475,8 @@ if ((window as any).hasRun) {
         _sender,
         sendResponse,
     ) => {
-        console.log("Content Script Received Action:", (request as any).action, request);
-
         const req = request as BackgroundToContentMessage;
+        debugLog("Content script received", req.action);
 
         switch (req.action) {
             case "displayTranslation": {
@@ -1679,7 +1507,7 @@ if ((window as any).hasRun) {
                 if (req.isError) {
                     debugError("Received translation error message", {
                         requestId,
-                        text: req.text || "",
+                        text: req.text,
                         debugInfo: req.debugInfo,
                     });
                 }
@@ -1705,61 +1533,24 @@ if ((window as any).hasRun) {
             }
 
             case "extractSelectedHtml":
-                const selectedHtml = extractSelectedHtml();
-                console.log("Extracted selected HTML:", selectedHtml);
-                sendResponse({ html: selectedHtml ?? undefined });
+                sendResponse({ html: extractSelectedHtml() ?? undefined });
                 break;
 
             case "startElementTranslation":
                 removeLoadingIndicator();
-                if (req.isError) {
-                    const errorText = formatTranslationError(req.errorMessage || null);
-                    debugError("Received full-page translation error", {
-                        errorText,
-                        debugInfo: req.debugInfo,
-                    });
-                    displayPopup(
-                        errorText,
-                        true,
-                        false,
-                        null,
-                        null,
-                        false,
-                        req.requestId || null,
-                        req.debugInfo || null,
-                    );
-                    console.error("Element translation failed:", req.errorMessage);
-                } else if (!isTranslated) {
-                    if (activeFullPageRun && !activeFullPageRun.cancelled) {
-                        console.log(
-                            "Full-page translation already in progress, ignoring duplicate start.",
-                        );
-                        sendResponse({ status: "already_in_progress" });
-                        break;
-                    }
-                    console.log("Starting page translation (HTML-preserving).");
-                    translatePageV3();
+                if (isTranslated) {
+                    debugLog("Page already translated, skipping translation.");
+                } else if (activeFullPageRun && !activeFullPageRun.cancelled) {
+                    debugLog("Full-page translation already in progress.");
+                    sendResponse({ status: "already_in_progress" });
+                    break;
                 } else {
-                    console.log("Page already translated, skipping translation.");
-                }
-                sendResponse({ status: "received" });
-                break;
-
-            case "showLoadingIndicator":
-                if (req.isFullPage) {
-                    displayLoadingIndicator(
-                        t("contentTranslatingPage", "Translating page..."),
-                    );
-                } else {
-                    console.log(
-                        "Loading indicator request ignored for selected text (popup handles it).",
-                    );
+                    void translatePageV3();
                 }
                 sendResponse({ status: "received" });
                 break;
 
             default:
-                console.log("Unknown message received:", req);
                 sendResponse({ status: "unknown action" });
                 break;
         }
@@ -1901,7 +1692,7 @@ if ((window as any).hasRun) {
                 activeFullPageRun.htmlTranslationRequestId = requestId;
                 activeFullPageRun.htmlTranslationPort = port;
             }
-            console.log("startHtmlTranslation: sending request", {
+            debugLog("startHtmlTranslation: sending request", {
                 requestId,
                 unitCount: units.length,
             });
@@ -1924,9 +1715,7 @@ if ((window as any).hasRun) {
             const keepPopupOpen = result?.[KEEP_SELECTION_POPUP_OPEN_KEY];
             keepSelectionPopupOpenEnabled =
                 typeof keepPopupOpen === "boolean" ? keepPopupOpen : false;
-            const debugMode = result?.[DEBUG_MODE_KEY];
-            debugModeEnabled =
-                typeof debugMode === "boolean" ? debugMode : DEBUG_MODE_DEFAULT;
+            setDebugMode(result?.[DEBUG_MODE_KEY]);
             uiTheme = normalizeUITheme(result?.[UI_THEME_KEY]);
             ensureSystemThemeWatcher();
             updateSelectionTranslateButtonState();
@@ -1935,7 +1724,6 @@ if ((window as any).hasRun) {
             debugLog("Loaded content-script settings", {
                 showTranslateButtonOnSelectionEnabled,
                 keepSelectionPopupOpenEnabled,
-                debugModeEnabled,
                 uiTheme,
             });
         })
@@ -1943,7 +1731,7 @@ if ((window as any).hasRun) {
             console.warn("Error reading selection popup settings:", error);
             showTranslateButtonOnSelectionEnabled = true;
             keepSelectionPopupOpenEnabled = false;
-            debugModeEnabled = DEBUG_MODE_DEFAULT;
+            setDebugMode(undefined);
             uiTheme = UI_THEME_DEFAULT;
             ensureSystemThemeWatcher();
             updateSelectionTranslateButtonState();
@@ -1999,10 +1787,7 @@ if ((window as any).hasRun) {
 
         const debugModeChange = changes[DEBUG_MODE_KEY];
         if (debugModeChange) {
-            const nextValue = debugModeChange.newValue;
-            debugModeEnabled =
-                typeof nextValue === "boolean" ? nextValue : DEBUG_MODE_DEFAULT;
-            debugLog("Updated debug mode from storage change", { debugModeEnabled });
+            setDebugMode(debugModeChange.newValue);
         }
 
         const uiThemeChange = changes[UI_THEME_KEY];
@@ -2120,6 +1905,11 @@ if ((window as any).hasRun) {
                 clearTimeout(debounceTimer);
             }
 
+            // Start loading during the debounce so the first button isn't late.
+            if (window.getSelection()?.isCollapsed === false) {
+                void loadLanguageDetector();
+            }
+
             debounceTimer = setTimeout(() => {
                 updateSelectionTranslateButtonPosition();
             }, 120);
@@ -2182,6 +1972,7 @@ if ((window as any).hasRun) {
     }
 
     function hideSelectionTranslateButton(): void {
+        detectionId++;
         if (!selectionTranslateButton) {
             return;
         }
@@ -2250,6 +2041,7 @@ if ((window as any).hasRun) {
     }
 
     async function detectAndShowButton(text: string, rect: DOMRect): Promise<void> {
+        const id = ++detectionId;
         currentDetectedLanguage = null;
         currentDetectedLanguageName = null;
 
@@ -2257,55 +2049,45 @@ if ((window as any).hasRun) {
         // getActiveUILocale() returns the user's chosen locale, not the default
         // "en".  Without this, the first detection after content-script
         // injection can produce an English language name.
-        await ensureI18nReady();
+        const [isDetectorLoaded, targetLanguage] = await Promise.all([
+            loadLanguageDetector(),
+            readTargetLanguage(),
+            ensureI18nReady(),
+        ]);
+        if (!isDetectorLoaded) {
+            languageDetectorLoad = null;
+        }
+        if (id !== detectionId) {
+            return;
+        }
 
         const detectionResult = detectLanguage(text);
-
         if (!detectionResult) {
-            console.log("Language detection failed or unavailable, not showing button");
+            debugLog("Language detection failed or unavailable, not showing button");
             hideSelectionTranslateButton();
             return;
         }
 
-        const msg: ContentToBackgroundMessage = { action: "getTargetLanguage" };
-        chrome.runtime.sendMessage(msg, (response) => {
-            if (chrome.runtime.lastError) {
-                console.warn(
-                    "Failed to get target language:",
-                    chrome.runtime.lastError.message,
-                );
-                hideSelectionTranslateButton();
-                return;
-            }
+        const detectedNormalized = normalizeLanguageComparisonValue(
+            detectionResult.language,
+        );
+        if (
+            detectedNormalized !== "" &&
+            detectedNormalized === normalizeLanguageComparisonValue(targetLanguage)
+        ) {
+            debugLog("Detected language matches target language, not showing button");
+            hideSelectionTranslateButton();
+            return;
+        }
 
-            const targetLanguage = response?.targetLanguage || "en";
+        if (selectionTranslateInProgress) {
+            return;
+        }
 
-            const detectedNormalized = normalizeLanguageComparisonValue(
-                detectionResult.language,
-            );
-            const targetNormalized = normalizeLanguageComparisonValue(targetLanguage);
-            const isSameLanguage =
-                detectedNormalized !== "" &&
-                targetNormalized !== "" &&
-                detectedNormalized === targetNormalized;
+        currentDetectedLanguage = detectionResult.language;
+        currentDetectedLanguageName = detectionResult.languageName;
 
-            if (isSameLanguage) {
-                console.log(
-                    "Detected language matches target language, not showing button",
-                );
-                hideSelectionTranslateButton();
-                return;
-            }
-
-            if (selectionTranslateInProgress) {
-                return;
-            }
-
-            currentDetectedLanguage = detectionResult.language;
-            currentDetectedLanguageName = detectionResult.languageName;
-
-            showButtonAtPosition(rect, currentDetectedLanguageName);
-        });
+        showButtonAtPosition(rect, currentDetectedLanguageName);
     }
 
     function showButtonAtPosition(rect: DOMRect, languageName: string | null): void {
@@ -2438,22 +2220,7 @@ if ((window as any).hasRun) {
             "th",
         ]);
 
-        const UNWRAP_TAGS = new Set([
-            "span",
-            "section",
-            "article",
-            "aside",
-            "main",
-            "nav",
-            "header",
-            "footer",
-            "figure",
-            "figcaption",
-            "details",
-            "summary",
-        ]);
-
-        const REMOVE_TAGS = new Set([
+        const REMOVE_TAGS = [
             "img",
             "video",
             "audio",
@@ -2472,16 +2239,12 @@ if ((window as any).hasRun) {
             "script",
             "style",
             "noscript",
-        ]);
-
-        const ALLOWED_SCHEMES = ["http:", "https:", "mailto:"];
+        ];
 
         const root = document.createElement("div");
         root.innerHTML = html;
 
-        REMOVE_TAGS.forEach((tag) => {
-            root.querySelectorAll(tag).forEach((el) => el.remove());
-        });
+        root.querySelectorAll(REMOVE_TAGS.join(",")).forEach((el) => el.remove());
 
         const divs = Array.from(root.querySelectorAll("div"));
         for (const div of divs) {
@@ -2510,7 +2273,7 @@ if ((window as any).hasRun) {
                 const attrs = Array.from(el.attributes);
                 for (const attr of attrs) {
                     if (tagName === "a" && attr.name === "href") {
-                        const sanitizedHref = sanitizeHref(attr.value);
+                        const sanitizedHref = sanitizeUnitHref(attr.value);
                         if (sanitizedHref) {
                             el.setAttribute("href", sanitizedHref);
                         } else {
@@ -2520,32 +2283,8 @@ if ((window as any).hasRun) {
                         el.removeAttribute(attr.name);
                     }
                 }
-            } else if (UNWRAP_TAGS.has(tagName) || !KEEP_TAGS.has(tagName)) {
+            } else {
                 unwrapElement(el);
-            }
-        }
-
-        function sanitizeHref(href: string): string | null {
-            if (!href || typeof href !== "string") {
-                return null;
-            }
-
-            const trimmed = href.trim();
-            if (trimmed === "") {
-                return null;
-            }
-
-            try {
-                const url = new URL(trimmed, window.location.href);
-                if (ALLOWED_SCHEMES.some((scheme) => url.protocol === scheme)) {
-                    return trimmed;
-                }
-                return null;
-            } catch {
-                if (!trimmed.includes(":") || trimmed.startsWith("/")) {
-                    return trimmed;
-                }
-                return null;
             }
         }
 
@@ -2582,8 +2321,6 @@ if ((window as any).hasRun) {
     }
 
     async function translatePageV3(): Promise<void> {
-        console.log("Starting translatePageV3 (region-based HTML-preserving)...");
-
         const runId = `run-${Date.now()}-${Math.random().toString(16).slice(2)}`;
         const run = new FullPageTranslationRun(runId);
         activeFullPageRun = run;
@@ -2596,7 +2333,6 @@ if ((window as any).hasRun) {
         const totalChunks = run.totalChunks;
 
         if (units.length === 0) {
-            console.log("No region translation units found");
             displayLoadingIndicatorState(
                 t("contentNoTranslatableContentFound", "No translatable content found"),
                 "done",
@@ -2608,7 +2344,7 @@ if ((window as any).hasRun) {
             return;
         }
 
-        console.log(`Found ${units.length} region translation units`);
+        debugLog(`Found ${units.length} region translation units`);
 
         const unitsForTranslation = units.map((unit, index) => ({
             id: index,
@@ -2627,8 +2363,6 @@ if ((window as any).hasRun) {
                 total: totalChunks,
             },
         );
-
-        let receivedResults = 0;
 
         const isRunActive = () =>
             activeFullPageRun?.runId === runId && !activeFullPageRun.cancelled;
@@ -2670,26 +2404,7 @@ if ((window as any).hasRun) {
                 return;
             }
 
-            if (batchInfo?.batchIndex && batchInfo?.batchCount) {
-                const batchSizeLabel =
-                    typeof batchInfo.batchSize === "number"
-                        ? `, ${batchInfo.batchSize} units`
-                        : "";
-                const subBatchLabel =
-                    typeof batchInfo.subBatchIndex === "number" &&
-                    typeof batchInfo.subBatchCount === "number"
-                        ? ` part ${batchInfo.subBatchIndex}/${batchInfo.subBatchCount}`
-                        : "";
-                console.log(
-                    `translatePageV3: received batch ${batchInfo.batchIndex}/${batchInfo.batchCount}${subBatchLabel} (${results.length} results${batchSizeLabel})`,
-                );
-            } else {
-                console.log(
-                    `translatePageV3: received ${results.length} translation results`,
-                );
-            }
-
-            receivedResults += results.length;
+            debugLog(`translatePageV3: received ${results.length} results`, batchInfo);
 
             const progress = run.handleResults(results, batchInfo, applyRegionForRun);
             updateChunkProgress(progress);
@@ -2748,9 +2463,6 @@ if ((window as any).hasRun) {
                 handleTranslationResults,
                 runId,
             );
-            console.log(
-                `translatePageV3: received ${receivedResults} translation results`,
-            );
             finalizeTranslation();
         } catch (error) {
             const wasCancelled =
@@ -2763,10 +2475,8 @@ if ((window as any).hasRun) {
                     // markers, rendered the stopped indicator, and cleared
                     // activeFullPageRun. Don't render a second indicator (which
                     // would also schedule a competing removal timer).
-                    console.log("translatePageV3 cancelled (handled by stopTranslation)");
                     return;
                 }
-                console.log("translatePageV3 cancelled");
                 const progress = run.getProgress();
                 for (const element of run.parentElements) {
                     cleanupOrphanedMarkers(element, runId);
@@ -2838,7 +2548,6 @@ if ((window as any).hasRun) {
             );
             setTimeout(() => removeLoadingIndicator(), 60000);
         }
-        console.log("Translation stopped");
     }
 
     type LoadingIndicatorState =
@@ -2985,12 +2694,6 @@ if ((window as any).hasRun) {
         }
     }
 
-    function displayLoadingIndicator(
-        message: string = t("contentLoading", "Loading..."),
-    ): void {
-        displayLoadingIndicatorState(message, "preparing");
-    }
-
     function removeLoadingIndicator(): void {
         if (loadingIndicator && loadingIndicator.parentNode) {
             loadingIndicator.parentNode.removeChild(loadingIndicator);
@@ -3021,7 +2724,7 @@ if ((window as any).hasRun) {
         if (!element) {
             return;
         }
-        const sanitized = (window as any).DOMPurify?.sanitize(html ?? "") ?? "";
+        const sanitized = globalThis.DOMPurify?.sanitize(html ?? "") ?? "";
         const fragment = htmlToFragment(sanitized);
         clearElement(element);
         element.appendChild(fragment);
@@ -3461,7 +3164,7 @@ if ((window as any).hasRun) {
                 }
                 body.appendChild(content);
 
-                if (isError && debugModeEnabled && debugInfo) {
+                if (isError && isDebugMode() && debugInfo) {
                     const debugHeading = document.createElement("div");
                     debugHeading.textContent = t("contentDebugDetails", "Debug details");
                     debugHeading.className = "translation-popup-debug-heading";
@@ -3487,13 +3190,6 @@ if ((window as any).hasRun) {
         requestId: string | null = null,
         debugInfo: string | null = null,
     ): void {
-        console.log("displayPopup called with:", {
-            content,
-            isError,
-            isLoading,
-            detectedLanguageName,
-            targetLanguageName,
-        });
         if (isError && debugInfo) {
             debugError("Rendering popup error with debug details", {
                 requestId,
@@ -3527,7 +3223,6 @@ if ((window as any).hasRun) {
 
         if (existingPopup && !isLoading) {
             translationPopup = existingPopup;
-            console.log("Updating existing popup content.");
             renderFinalPopupContent(
                 existingPopup,
                 content,
@@ -3536,7 +3231,6 @@ if ((window as any).hasRun) {
                 targetLanguageName,
                 debugInfo,
             );
-            console.log("Existing popup updated:", existingPopup);
             syncPopupOutsideClickBehavior();
             return;
         }
@@ -3545,11 +3239,9 @@ if ((window as any).hasRun) {
             translationPopup = existingPopup;
             applyThemeClass(existingPopup);
             setPopupVisualState(existingPopup, "loading");
-            console.log("Popup already exists in loading state.");
         }
 
         if (!existingPopup) {
-            console.log("Creating new popup.");
             if (!keepSelectionPopupOpenEnabled) {
                 removePopup(false);
             }
@@ -3635,14 +3327,8 @@ if ((window as any).hasRun) {
                 `${Math.max(120, Math.round(spaceBelow - 56))}px`,
             );
 
-            console.log(
-                "Popup element created and styled (before content):",
-                popupElement,
-            );
-
             try {
                 document.body.appendChild(popupElement);
-                console.log("Popup appended to document body.");
             } catch (e) {
                 console.error("Error appending popup to body:", e);
                 return;
@@ -3651,7 +3337,6 @@ if ((window as any).hasRun) {
         }
 
         if (isLoading) {
-            console.log("Setting loading content.");
             // Placeholder lines at the final width, so the popup doesn't jump when text arrives.
             renderPopup(existingPopup, "loading", { kind: "loading" }, (body) => {
                 const placeholder = document.createElement("div");
@@ -3671,7 +3356,6 @@ if ((window as any).hasRun) {
             );
             return;
         } else {
-            console.log("Setting final content:", content);
             renderFinalPopupContent(
                 existingPopup,
                 content,
@@ -3686,7 +3370,6 @@ if ((window as any).hasRun) {
             positionPopupToAvoidOverlap(existingPopup);
         }
         syncPopupOutsideClickBehavior();
-        console.log("Popup content set:", existingPopup);
     }
 
     function createCloseButton(popupElement: HTMLElement): HTMLButtonElement {

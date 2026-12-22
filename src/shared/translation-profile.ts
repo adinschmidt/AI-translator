@@ -18,9 +18,11 @@ import {
     type SettingsMode,
 } from "./constants/settings";
 import {
+    appendExtraInstructions,
     buildBasicTranslationInstructions,
     buildTranslationInstructionsWithDetection,
     getBasicTargetLanguageLabel,
+    isGeneratedTranslationInstructions,
 } from "./constants/languages";
 import type {
     EffectiveProviderSettings,
@@ -34,17 +36,21 @@ export interface ProviderSettingsNormalizationResult {
     normalizedProviderSettings: boolean;
 }
 
+export interface DetectedLanguage {
+    language: string | null;
+    languageName: string | null;
+}
+
 export interface TranslationProfileOptions {
     targetLanguage?: string | null;
-    detectedLanguage?: string | null;
-    detectedLanguageName?: string | null;
+    /** Names the source language in the prompt when the content script detected one. */
+    detected?: DetectedLanguage | null;
+    /** Locale used to name the target language. Defaults to English. */
     locale?: string;
-    useDetectedLanguageInstructions?: boolean;
 }
 
 export interface TranslationProfile {
     mode: SettingsMode;
-    targetLanguage: string;
     targetLanguageLabel: string;
     provider: EffectiveProviderSettings;
     debugMode: boolean;
@@ -83,62 +89,78 @@ export function resolveTargetLanguage(
         : storage.advancedTargetLanguage || ADVANCED_TARGET_LANGUAGE_DEFAULT;
 }
 
-export function resolveEffectiveProviderSettings(
+/**
+ * Resolves the provider connection. Basic mode always uses the provider's
+ * default model and endpoint, and ignores reasoning overrides.
+ */
+function resolveProviderConnection(
     storage: StorageGetResult,
     mode: SettingsMode,
-    targetLanguage?: string,
-): EffectiveProviderSettings {
-    const activeProvider = resolveActiveProvider(storage);
-    const providerSettings = storage.providerSettings || {};
-    const perProvider = providerSettings[activeProvider];
-
-    const effective: EffectiveProviderSettings = perProvider
-        ? {
-              apiKey: perProvider.apiKey || "",
-              apiEndpoint:
-                  perProvider.apiEndpoint ||
-                  PROVIDER_DEFAULTS[activeProvider].apiEndpoint,
-              modelName: canonicalizeProviderModelName(
-                  activeProvider,
-                  perProvider.modelName || PROVIDER_DEFAULTS[activeProvider].modelName,
-              ),
-              translationInstructions:
-                  perProvider.translationInstructions ||
-                  DEFAULT_TRANSLATION_INSTRUCTIONS,
-              apiType: activeProvider,
-          }
-        : {
-              apiKey: storage.apiKey || "",
-              apiEndpoint:
-                  storage.apiEndpoint || PROVIDER_DEFAULTS[activeProvider].apiEndpoint,
-              modelName: canonicalizeProviderModelName(
-                  activeProvider,
-                  storage.modelName || PROVIDER_DEFAULTS[activeProvider].modelName,
-              ),
-              translationInstructions: DEFAULT_TRANSLATION_INSTRUCTIONS,
-              apiType: activeProvider,
-          };
-
-    if (
-        mode !== SETTINGS_MODE_BASIC &&
-        perProvider?.reasoningOverride === true &&
-        isReasoningLevel(perProvider.reasoningLevel)
-    ) {
-        effective.reasoning = perProvider.reasoningLevel;
-    }
+): Omit<EffectiveProviderSettings, "translationInstructions"> {
+    const apiType = resolveActiveProvider(storage);
+    const defaults = PROVIDER_DEFAULTS[apiType];
+    const perProvider = storage.providerSettings?.[apiType];
+    // Versions without per-provider settings stored these at the top level.
+    const stored = perProvider ?? storage;
+    const apiKey = stored.apiKey || "";
+    const apiEndpoint = stored.apiEndpoint || defaults.apiEndpoint;
 
     if (mode === SETTINGS_MODE_BASIC) {
-        const languageValue =
-            targetLanguage || storage.basicTargetLanguage || BASIC_TARGET_LANGUAGE_DEFAULT;
-        const languageLabel = getBasicTargetLanguageLabel(languageValue);
-        effective.apiEndpoint =
-            PROVIDER_DEFAULTS[activeProvider].apiEndpoint || effective.apiEndpoint;
-        effective.modelName = PROVIDER_DEFAULTS[activeProvider].modelName;
-        effective.translationInstructions =
-            buildBasicTranslationInstructions(languageLabel);
+        return {
+            apiType,
+            apiKey,
+            // Cloudflare has no default endpoint because it contains an account ID.
+            apiEndpoint: defaults.apiEndpoint || apiEndpoint,
+            modelName: defaults.modelName,
+        };
     }
 
-    return effective;
+    return {
+        apiType,
+        apiKey,
+        apiEndpoint,
+        modelName: canonicalizeProviderModelName(
+            apiType,
+            stored.modelName || defaults.modelName,
+        ),
+        ...(perProvider?.reasoningOverride === true &&
+        isReasoningLevel(perProvider.reasoningLevel)
+            ? { reasoning: perProvider.reasoningLevel }
+            : {}),
+    };
+}
+
+function resolveTranslationInstructions(
+    storage: StorageGetResult,
+    mode: SettingsMode,
+    targetLanguageLabel: string,
+    detected: DetectedLanguage | null | undefined,
+): string {
+    const isBasic = mode === SETTINGS_MODE_BASIC;
+    const extraInstructions = isBasic ? "" : storage.extraInstructions || "";
+
+    if (detected) {
+        return buildTranslationInstructionsWithDetection(
+            detected.language,
+            detected.languageName,
+            targetLanguageLabel,
+            extraInstructions,
+        );
+    }
+
+    // Old versions let users write full instructions per provider. Honor them
+    // until the next Advanced mode save drops them.
+    const custom =
+        storage.providerSettings?.[resolveActiveProvider(storage)]
+            ?.translationInstructions;
+    if (!isBasic && custom && !isGeneratedTranslationInstructions(custom)) {
+        return custom;
+    }
+
+    return appendExtraInstructions(
+        buildBasicTranslationInstructions(targetLanguageLabel),
+        extraInstructions,
+    );
 }
 
 export function resolveTranslationProfile(
@@ -146,40 +168,23 @@ export function resolveTranslationProfile(
     options: TranslationProfileOptions = {},
 ): TranslationProfile {
     const mode = resolveSettingsMode(storage);
-    const targetLanguage = resolveTargetLanguage(storage, mode, options.targetLanguage);
     const targetLanguageLabel = getBasicTargetLanguageLabel(
-        targetLanguage,
+        resolveTargetLanguage(storage, mode, options.targetLanguage),
         options.locale || "en",
     );
-    const provider = resolveEffectiveProviderSettings(
-        storage,
-        mode,
-        options.targetLanguage || undefined,
-    );
-
-    if (options.useDetectedLanguageInstructions) {
-        const extraInstructions =
-            mode === SETTINGS_MODE_BASIC ? "" : storage.extraInstructions || "";
-        provider.translationInstructions = buildTranslationInstructionsWithDetection(
-            options.detectedLanguage || null,
-            options.detectedLanguageName || null,
-            targetLanguageLabel,
-            extraInstructions,
-        );
-
-        if (mode === SETTINGS_MODE_BASIC) {
-            provider.apiEndpoint =
-                PROVIDER_DEFAULTS[provider.apiType].apiEndpoint ||
-                provider.apiEndpoint;
-            provider.modelName = PROVIDER_DEFAULTS[provider.apiType].modelName;
-        }
-    }
 
     return {
         mode,
-        targetLanguage,
         targetLanguageLabel,
-        provider,
+        provider: {
+            ...resolveProviderConnection(storage, mode),
+            translationInstructions: resolveTranslationInstructions(
+                storage,
+                mode,
+                targetLanguageLabel,
+                options.detected,
+            ),
+        },
         debugMode: resolveDebugMode(storage),
         redactionMode: storage.redactionMode || REDACTION_MODE_DEFAULT,
     };

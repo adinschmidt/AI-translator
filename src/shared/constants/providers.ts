@@ -130,10 +130,6 @@ export type ProviderSettings = {
     apiType?: string;
 };
 
-export function isSupportedCerebrasModel(modelName: string): boolean {
-    return (CEREBRAS_SUPPORTED_MODELS as readonly string[]).includes(modelName);
-}
-
 export function canonicalizeProviderModelName(
     provider: string,
     modelName: string,
