@@ -327,6 +327,15 @@ export function isSensitiveFormField(element: Element): boolean {
     return hasAnySensitiveAutocompleteToken(element);
 }
 
+/** Returns the focused element, looking inside open shadow roots. */
+function getFocusedElement(): Element | null {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) {
+        element = element.shadowRoot.activeElement;
+    }
+    return element;
+}
+
 /**
  * Returns `true` when the current browser `Selection` overlaps any element
  * that {@link isSensitiveFormField} considers sensitive.
@@ -334,7 +343,12 @@ export function isSensitiveFormField(element: Element): boolean {
  * Designed to be called in the content-script context where a full DOM is
  * available.
  */
-export function selectionOverlapsSensitiveField(selection: Selection): boolean {
+export function selectionOverlapsSensitiveField(selection: Selection | null): boolean {
+    // `Selection` does not expose text selected inside a form field, so a
+    // focused sensitive field counts as selected.
+    const focused = getFocusedElement();
+    if (focused && isSensitiveFormField(focused)) return true;
+
     if (!selection || selection.rangeCount === 0) return false;
 
     const range = selection.getRangeAt(0);

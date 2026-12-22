@@ -17,6 +17,9 @@
     "errorCouldNotExtractSelectedContent": {
         "message": "選択したコンテンツを抽出できませんでした"
     },
+    "errorSensitiveSelection": {
+        "message": "パスワードや支払い情報の入力欄で選択したテキストは翻訳されません。"
+    },
     "errorCouldNotExtractSelectedHtml": {
         "message": "選択した HTML を抽出できませんでした"
     },

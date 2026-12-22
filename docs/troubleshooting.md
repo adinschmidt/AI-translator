@@ -24,7 +24,7 @@ If Ollama rejects the extension origin, configure `OLLAMA_ORIGINS` for your exte
 
 ## Missing button or wrong target language
 
-The inline button is hidden if language detection fails, the selection is in a sensitive field, or the detected language matches the target. Check **Show Translate button on selection** in Advanced settings or use the context menu.
+The inline button is hidden if language detection fails, the selection is in a sensitive field, or the detected language matches the target. Check **Show Translate button on selection** in Advanced settings or use the context menu. The context menu also refuses selections in password and payment fields.
 
 Basic and Advanced modes each have their own target language. Check the one for the mode you are using.
 

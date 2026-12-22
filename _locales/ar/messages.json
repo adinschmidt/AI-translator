@@ -17,6 +17,9 @@
     "errorCouldNotExtractSelectedContent": {
         "message": "تعذر استخراج المحتوى المحدد"
     },
+    "errorSensitiveSelection": {
+        "message": "لا تُترجم التحديدات داخل حقول كلمة المرور أو الدفع."
+    },
     "errorCouldNotExtractSelectedHtml": {
         "message": "تعذر استخراج HTML المحدد"
     },

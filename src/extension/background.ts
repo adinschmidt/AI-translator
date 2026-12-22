@@ -1584,10 +1584,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     }
 
     const target = { tabId, frameId: info.frameId ?? 0 };
-    let html: string | undefined;
+    let response: MessageResponse | undefined;
     try {
-        html = (await sendToContentScript(target, { action: "extractSelectedHtml" }))
-            ?.html;
+        response = await sendToContentScript(target, { action: "extractSelectedHtml" });
     } catch (error) {
         console.error("Error getting selected HTML:", error);
         displayTranslation(target, {
@@ -1600,7 +1599,18 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         return;
     }
 
-    void translateSelection(html || info.selectionText, target);
+    if (response?.status === "blocked") {
+        displayTranslation(target, {
+            text: t(
+                "errorSensitiveSelection",
+                "Selections in password or payment fields are not translated.",
+            ),
+            isError: true,
+        });
+        return;
+    }
+
+    void translateSelection(response?.html || info.selectionText, target);
 });
 
 chrome.action.onClicked.addListener(() => {

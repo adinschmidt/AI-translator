@@ -17,6 +17,9 @@
     "errorCouldNotExtractSelectedContent": {
         "message": "无法提取所选内容"
     },
+    "errorSensitiveSelection": {
+        "message": "不会翻译密码或支付字段中的选中内容。"
+    },
     "errorCouldNotExtractSelectedHtml": {
         "message": "无法提取选定的 HTML"
     },

@@ -17,6 +17,9 @@
     "errorCouldNotExtractSelectedContent": {
         "message": "चयनित सामग्री नहीं निकाली जा सकी"
     },
+    "errorSensitiveSelection": {
+        "message": "पासवर्ड या भुगतान फ़ील्ड में चुना गया टेक्स्ट अनुवादित नहीं किया जाता।"
+    },
     "errorCouldNotExtractSelectedHtml": {
         "message": "चयनित HTML नहीं निकाला जा सका"
     },

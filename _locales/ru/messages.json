@@ -17,6 +17,9 @@
     "errorCouldNotExtractSelectedContent": {
         "message": "Не удалось извлечь выбранный контент"
     },
+    "errorSensitiveSelection": {
+        "message": "Выделенный текст в полях пароля или оплаты не переводится."
+    },
     "errorCouldNotExtractSelectedHtml": {
         "message": "Не удалось извлечь выбранный HTML-код."
     },

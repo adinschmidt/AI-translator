@@ -17,6 +17,9 @@
     "errorCouldNotExtractSelectedContent": {
         "message": "Der ausgewählte Inhalt konnte nicht extrahiert werden"
     },
+    "errorSensitiveSelection": {
+        "message": "Auswahlen in Passwort- oder Zahlungsfeldern werden nicht übersetzt."
+    },
     "errorCouldNotExtractSelectedHtml": {
         "message": "Der ausgewählte HTML-Code konnte nicht extrahiert werden"
     },

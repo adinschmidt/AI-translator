@@ -1533,6 +1533,12 @@ if (!window.hasRun) {
             }
 
             case "extractSelectedHtml":
+                // Without this, the background would fall back to the browser's own
+                // copy of the selected text.
+                if (selectionOverlapsSensitiveField(window.getSelection())) {
+                    sendResponse({ status: "blocked" });
+                    break;
+                }
                 sendResponse({ html: extractSelectedHtml() ?? undefined });
                 break;
 
