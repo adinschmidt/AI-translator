@@ -8,7 +8,7 @@ Chiavi e impostazioni usano `chrome.storage.sync`: il browser può copiarle su a
 
 Ollama usa `http://localhost:11434` per impostazione predefinita. Resta locale solo se server e modello non inoltrano richieste. Endpoint personalizzati ricevono contenuto e credenziali. HTTP non cifra il trasporto; HTTPS sì.
 
-L'oscuramento automatico cerca email, telefoni, SSN e SIN prima dell'invio, ma può omettere informazioni. I valori degli attributi HTML tra virgolette vengono sostituiti con segnaposto e ripristinati localmente. Senza debug vengono registrati solo avvisi ed errori, ma gli errori possono contenere il testo delle richieste, gli indirizzi degli endpoint e le risposte del fornitore. L'oscuramento delle richieste non ripulisce tutti i log.
+L'oscuramento automatico cerca email, telefoni, numeri di carta, SSN e SIN prima dell'invio, ma può omettere informazioni. I valori degli attributi HTML tra virgolette vengono sostituiti con segnaposto e ripristinati localmente. Senza debug vengono registrati solo avvisi ed errori, ma gli errori possono contenere il testo delle richieste, gli indirizzi degli endpoint e le risposte del fornitore. L'oscuramento delle richieste non ripulisce tutti i log.
 
 `contextMenus` aggiunge azioni; `scripting` inserisce script; `storage` salva chiavi e preferenze. `https://*/*` e `http://*/*` permettono accesso alle pagine e ai fornitori. Gli script funzionano nei riquadri compatibili; la traduzione completa parte solo dal principale. ELD rileva lingue localmente e DOMPurify è incluso.
 

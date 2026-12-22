@@ -8,7 +8,7 @@ Clés et paramètres utilisent `chrome.storage.sync` et peuvent être copiés su
 
 Ollama utilise par défaut `http://localhost:11434`. Le traitement reste local seulement si serveur et modèle ne transmettent rien ailleurs. Les endpoints personnalisés reçoivent contenu et identifiants. HTTP ne chiffre pas le transport ; HTTPS le chiffre.
 
-Le masquage automatique tente de reconnaître courriels, téléphones, SSN et SIN avant l'envoi, mais peut manquer des informations. Les valeurs d'attributs HTML entre guillemets sont remplacées par des marqueurs puis restaurées localement. Sans débogage, seuls les avertissements et les erreurs sont journalisés, mais les erreurs peuvent contenir le texte des requêtes, les adresses des points de terminaison et les réponses du fournisseur. Le masquage des requêtes ne nettoie pas tous les journaux.
+Le masquage automatique tente de reconnaître courriels, téléphones, numéros de carte bancaire, SSN et SIN avant l'envoi, mais peut manquer des informations. Les valeurs d'attributs HTML entre guillemets sont remplacées par des marqueurs puis restaurées localement. Sans débogage, seuls les avertissements et les erreurs sont journalisés, mais les erreurs peuvent contenir le texte des requêtes, les adresses des points de terminaison et les réponses du fournisseur. Le masquage des requêtes ne nettoie pas tous les journaux.
 
 `contextMenus` ajoute les actions ; `scripting` injecte les scripts ; `storage` conserve clés et préférences. Les accès `https://*/*` et `http://*/*` permettent l'action dans les pages et les appels aux fournisseurs. Les scripts fonctionnent dans les cadres compatibles ; la traduction de page démarre uniquement dans le cadre principal. ELD détecte les langues localement ; DOMPurify est inclus.
 

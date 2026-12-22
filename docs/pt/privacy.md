@@ -8,7 +8,7 @@ Chaves e definições usam `chrome.storage.sync`; o navegador pode copiá-las pa
 
 Ollama usa `http://localhost:11434` por defeito. Só é local se servidor e modelo não encaminharem pedidos. Endpoints personalizados recebem conteúdo e credenciais. HTTP não cifra o transporte; HTTPS cifra.
 
-A ocultação automática tenta reconhecer emails, telefones, SSN e SIN antes do envio, mas pode falhar. Valores de atributos HTML entre aspas são substituídos por marcadores e restaurados localmente. Sem depuração, só são registados avisos e erros, mas os erros podem conter texto dos pedidos, endereços de endpoints e respostas do fornecedor. A ocultação nos pedidos não limpa todos os registos.
+A ocultação automática tenta reconhecer emails, telefones, números de cartão, SSN e SIN antes do envio, mas pode falhar. Valores de atributos HTML entre aspas são substituídos por marcadores e restaurados localmente. Sem depuração, só são registados avisos e erros, mas os erros podem conter texto dos pedidos, endereços de endpoints e respostas do fornecedor. A ocultação nos pedidos não limpa todos os registos.
 
 `contextMenus` adiciona ações; `scripting` injeta scripts; `storage` guarda chaves e preferências. `https://*/*` e `http://*/*` permitem acesso às páginas e aos fornecedores. Os scripts funcionam nos frames compatíveis; a tradução completa começa apenas no principal. ELD deteta idiomas localmente e DOMPurify está incluído.
 

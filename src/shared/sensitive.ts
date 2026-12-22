@@ -1,7 +1,7 @@
 import type { RedactionMode } from "./constants/settings";
 
 /** Categories of sensitive data that can be detected and redacted. */
-export type SensitiveDataType = "PHONE" | "SSN" | "SIN" | "EMAIL";
+export type SensitiveDataType = "PHONE" | "SSN" | "SIN" | "EMAIL" | "CARD";
 
 /** Result returned by redaction functions. */
 export interface RedactionResult {
@@ -72,14 +72,50 @@ const SIN_REGEX = /(?<![0-9a-zA-Z])\d{3}([-\s])\d{3}\1\d{3}(?![0-9a-zA-Z])/g;
 const EMAIL_REGEX =
     /(?<![0-9a-zA-Z._%+-])[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?![0-9a-zA-Z])/g;
 
+/**
+ * Payment card numbers, unseparated or with one separator used throughout:
+ * 4111 1111 1111 1111, 4111-1111-1111-1111, 4111111111111111, 3782 822463 10005
+ *
+ * Cards start with 2 to 6. The leading 2 needs a second digit of 2 to 7, which
+ * keeps years such as "2019 2020 2021 2022" out. Matches must also pass
+ * {@link hasValidLuhnChecksum}. The 16-digit pattern runs before the 19-digit
+ * one so that a security code after the number does not hide it.
+ */
+const CARD_16_REGEX =
+    /(?<![0-9a-zA-Z])(?:2[2-7]|[3-6]\d)\d{2}([^\S\r\n]|[-.\u2010-\u2015]|)\d{4}\1\d{4}\1\d{4}(?![0-9a-zA-Z])/g;
+const CARD_19_REGEX =
+    /(?<![0-9a-zA-Z])(?:2[2-7]|[3-6]\d)\d{2}([^\S\r\n]|[-.\u2010-\u2015]|)\d{4}\1\d{4}\1\d{4}\1\d{3}(?![0-9a-zA-Z])/g;
+/** American Express (4-6-5) and Diners Club (4-6-4). */
+const CARD_AMEX_DINERS_REGEX =
+    /(?<![0-9a-zA-Z])3\d{3}([^\S\r\n]|[-.\u2010-\u2015]|)\d{6}\1\d{4,5}(?![0-9a-zA-Z])/g;
+
+/** Checksum that every payment card number satisfies and 9 in 10 others fail. */
+function hasValidLuhnChecksum(value: string): boolean {
+    const digits = value.replace(/\D/g, "");
+    let sum = 0;
+    for (let i = 0; i < digits.length; i++) {
+        const digit = Number(digits[digits.length - 1 - i]);
+        const doubled = digit * 2;
+        sum += i % 2 === 0 ? digit : doubled > 9 ? doubled - 9 : doubled;
+    }
+    return sum % 10 === 0;
+}
+
 // ---------------------------------------------------------------------------
 // Pattern list – order matters: more-specific patterns first to avoid
 // double-matching.  Each successive pattern runs against text that already had
 // prior matches replaced, so overlaps are not possible.
 // ---------------------------------------------------------------------------
 
-const PATTERNS: ReadonlyArray<{ regex: RegExp; type: SensitiveDataType }> = [
+const PATTERNS: ReadonlyArray<{
+    regex: RegExp;
+    type: SensitiveDataType;
+    isValid?: (match: string) => boolean;
+}> = [
     { regex: EMAIL_REGEX, type: "EMAIL" },
+    { regex: CARD_16_REGEX, type: "CARD", isValid: hasValidLuhnChecksum },
+    { regex: CARD_19_REGEX, type: "CARD", isValid: hasValidLuhnChecksum },
+    { regex: CARD_AMEX_DINERS_REGEX, type: "CARD", isValid: hasValidLuhnChecksum },
     { regex: SSN_REGEX, type: "SSN" },
     { regex: SIN_REGEX, type: "SIN" },
     { regex: NA_PHONE_REGEX, type: "PHONE" },
@@ -122,12 +158,17 @@ export function redactSensitiveData(
 
     const typesDetected = new Set<SensitiveDataType>();
     let redactionCount = 0;
-    let result = text;
+    // Serialized HTML spells non-breaking spaces as an entity, which would hide
+    // the separators inside a number.
+    let result = text.replaceAll("&nbsp;", "\u00A0");
 
-    for (const { regex, type } of PATTERNS) {
+    for (const { regex, type, isValid } of PATTERNS) {
         // Reset lastIndex — required for global regexes reused across calls.
         regex.lastIndex = 0;
-        result = result.replace(regex, () => {
+        result = result.replace(regex, (match) => {
+            if (isValid && !isValid(match)) {
+                return match;
+            }
             redactionCount++;
             typesDetected.add(type);
             return `[REDACTED:${type}]`;

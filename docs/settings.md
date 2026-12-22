@@ -36,7 +36,7 @@ These controls appear in both modes, except **Debug mode**, which appears only i
 
 - **Show Translate button on selection** defaults to on. The button requires successful local language detection and a source language different from the target.
 - **Keep selection translation window open** defaults to off. Enable it to retain popups when clicking elsewhere and keep multiple results. Close each with its close button.
-- **Redact sensitive data** defaults to on. Pattern matching replaces recognized email addresses, phone numbers, US SSNs, and Canadian SINs before API requests. It can miss sensitive data. Matched text stays redacted in the result.
+- **Redact sensitive data** defaults to on. Pattern matching replaces recognized email addresses, phone numbers, payment card numbers, US SSNs, and Canadian SINs before API requests. It can miss sensitive data. Matched text stays redacted in the result.
 - **Debug mode** defaults to off. It adds diagnostic details to errors and logs. When it is off, the extension logs only warnings and errors. Errors can still include request text and provider responses.
 
 ## Storage

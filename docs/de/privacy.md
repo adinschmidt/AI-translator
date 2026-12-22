@@ -8,7 +8,7 @@ Schlüssel und Einstellungen liegen in `chrome.storage.sync`. Der Browser kann s
 
 Ollama verwendet standardmäßig `http://localhost:11434`. Die Verarbeitung bleibt nur lokal, wenn Server und Modell nichts weiterleiten. Eigene Endpunkte erhalten Inhalt und Zugangsdaten. HTTP verschlüsselt die Übertragung nicht, HTTPS schon.
 
-Die standardmäßig aktive Schwärzung erkennt einige E-Mail-Adressen, Telefonnummern, SSNs und SINs vor dem Senden, kann aber Daten übersehen. HTML-Attributwerte in Anführungszeichen werden durch Platzhalter ersetzt und lokal wiederhergestellt. Ohne Debugging werden nur Warnungen und Fehler protokolliert; Fehler können Anfragetext, Endpunktadressen und Anbieterantworten enthalten. Die Schwärzung der Anfragen bereinigt nicht alle Protokolle.
+Die standardmäßig aktive Schwärzung erkennt einige E-Mail-Adressen, Telefonnummern, Kartennummern, SSNs und SINs vor dem Senden, kann aber Daten übersehen. HTML-Attributwerte in Anführungszeichen werden durch Platzhalter ersetzt und lokal wiederhergestellt. Ohne Debugging werden nur Warnungen und Fehler protokolliert; Fehler können Anfragetext, Endpunktadressen und Anbieterantworten enthalten. Die Schwärzung der Anfragen bereinigt nicht alle Protokolle.
 
 `contextMenus` ergänzt Aktionen; `scripting` fügt Skripte ein; `storage` speichert Schlüssel und Einstellungen. `https://*/*` und `http://*/*` erlauben Seitenzugriff und Anbieteranfragen. Skripte laufen in passenden Frames; Seitenübersetzung startet nur im Hauptframe. ELD erkennt Sprachen lokal, DOMPurify ist enthalten.
 
