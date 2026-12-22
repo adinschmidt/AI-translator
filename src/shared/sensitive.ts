@@ -267,26 +267,6 @@ const SENSITIVE_AUTOCOMPLETE_VALUES = new Set([
 ]);
 
 /**
- * Build a CSS selector that matches all sensitive input elements.
- *
- * Derived programmatically from {@link SENSITIVE_INPUT_TYPES} and
- * {@link SENSITIVE_AUTOCOMPLETE_VALUES} so the selector stays in sync with
- * the sets used by {@link isSensitiveFormField}.
- */
-function buildSensitiveSelector(): string {
-    const parts: string[] = [];
-    for (const t of SENSITIVE_INPUT_TYPES) {
-        parts.push(`input[type="${t}"]`);
-    }
-    for (const v of SENSITIVE_AUTOCOMPLETE_VALUES) {
-        parts.push(`input[autocomplete~="${v}"]`);
-    }
-    return parts.join(", ");
-}
-
-const SENSITIVE_SELECTOR = buildSensitiveSelector();
-
-/**
  * Check whether any token in the element's `autocomplete` attribute matches
  * a known sensitive value.
  *
@@ -309,7 +289,7 @@ function hasAnySensitiveAutocompleteToken(element: Element): boolean {
  * browser considers sensitive (password inputs or inputs with
  * payment/credential autocomplete hints).
  */
-export function isSensitiveFormField(element: Element): boolean {
+function isSensitiveFormField(element: Element): boolean {
     if (
         !(element instanceof HTMLInputElement) &&
         !(element instanceof HTMLTextAreaElement)
@@ -327,58 +307,27 @@ export function isSensitiveFormField(element: Element): boolean {
     return hasAnySensitiveAutocompleteToken(element);
 }
 
-/** Returns the focused element, looking inside open shadow roots. */
-function getFocusedElement(): Element | null {
+/**
+ * Returns `true` while a sensitive field has focus. `Selection` does not expose
+ * text selected inside a form field, so focus is the only sign of it.
+ */
+export function isSensitiveFieldFocused(): boolean {
     let element = document.activeElement;
     while (element?.shadowRoot?.activeElement) {
         element = element.shadowRoot.activeElement;
     }
-    return element;
+    return element !== null && isSensitiveFormField(element);
 }
 
-/**
- * Returns `true` when the current browser `Selection` overlaps any element
- * that {@link isSensitiveFormField} considers sensitive.
- *
- * Designed to be called in the content-script context where a full DOM is
- * available.
- */
-export function selectionOverlapsSensitiveField(selection: Selection | null): boolean {
-    // `Selection` does not expose text selected inside a form field, so a
-    // focused sensitive field counts as selected.
-    const focused = getFocusedElement();
-    if (focused && isSensitiveFormField(focused)) return true;
+export const SENSITIVE_FIELD_MASK = "****";
 
-    if (!selection || selection.rangeCount === 0) return false;
-
-    const range = selection.getRangeAt(0);
-    const container = range.commonAncestorContainer;
-
-    // Resolve the containing Element (text nodes don't have querySelector).
-    const element =
-        container.nodeType === Node.ELEMENT_NODE
-            ? (container as Element)
-            : container.parentElement;
-
-    if (!element) return false;
-
-    // If the selection *is* a sensitive field, that's an immediate match.
-    if (isSensitiveFormField(element)) return true;
-
-    // Search within the nearest form for any sensitive inputs that intersect
-    // the selected range.  We intentionally do NOT fall back to document.body
-    // to avoid false positives when an unrelated password input exists
-    // elsewhere on the page.
-    const ancestor = element.closest("form");
-    if (!ancestor) return false;
-
-    const sensitiveInputs = ancestor.querySelectorAll(SENSITIVE_SELECTOR);
-
-    for (const input of sensitiveInputs) {
-        if (range.intersectsNode(input)) {
-            return true;
+/** Replaces every filled-in sensitive field under `root` with a text mask. */
+export function maskSensitiveFields(root: ParentNode): void {
+    for (const field of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        "input, textarea",
+    )) {
+        if (field.value && isSensitiveFormField(field)) {
+            field.replaceWith(` ${SENSITIVE_FIELD_MASK} `);
         }
     }
-
-    return false;
 }

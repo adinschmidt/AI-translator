@@ -1,5 +1,9 @@
 import { STORAGE_KEYS, getStorage, onStorageChanged } from "../shared/storage";
-import { selectionOverlapsSensitiveField } from "../shared/sensitive";
+import {
+    isSensitiveFieldFocused,
+    maskSensitiveFields,
+    SENSITIVE_FIELD_MASK,
+} from "../shared/sensitive";
 import {
     BASIC_TARGET_LANGUAGE_DEFAULT,
     UI_THEME_DARK,
@@ -1533,13 +1537,7 @@ if (!window.hasRun) {
             }
 
             case "extractSelectedHtml":
-                // Without this, the background would fall back to the browser's own
-                // copy of the selected text.
-                if (selectionOverlapsSensitiveField(window.getSelection())) {
-                    sendResponse({ status: "blocked" });
-                    break;
-                }
-                sendResponse({ html: extractSelectedHtml() ?? undefined });
+                sendResponse(extractSelectedHtml());
                 break;
 
             case "startElementTranslation":
@@ -1849,7 +1847,7 @@ if (!window.hasRun) {
             event.preventDefault();
             event.stopPropagation();
 
-            const html = extractSelectedHtml();
+            const { html } = extractSelectedHtml();
             if (!html) {
                 hideSelectionTranslateButton();
                 return;
@@ -2015,7 +2013,7 @@ if (!window.hasRun) {
         translatedSelectionText = null;
 
         // Don't offer to translate content from password or other sensitive fields.
-        if (selectionOverlapsSensitiveField(selection)) {
+        if (isSensitiveFieldFocused()) {
             hideSelectionTranslateButton();
             return;
         }
@@ -2163,27 +2161,31 @@ if (!window.hasRun) {
         }
     }
 
-    function extractSelectedHtml(): string | null {
-        const selection = window.getSelection();
-        if (!selection || selection.rangeCount === 0) return null;
-
-        // Block translation when the selection overlaps a sensitive form field.
-        if (selectionOverlapsSensitiveField(selection)) {
-            console.warn(
-                "[AI Translator] Selection overlaps a sensitive form field; blocking translation.",
-            );
-            return null;
+    /**
+     * Returns the selected HTML with sensitive fields masked. "blocked" means
+     * nothing but sensitive fields is selected; the background must not fall
+     * back to the browser's own copy of the text then.
+     */
+    function extractSelectedHtml(): { html?: string; status?: "blocked" } {
+        if (isSensitiveFieldFocused()) {
+            return { status: "blocked" };
         }
 
-        const range = selection.getRangeAt(0);
-        if (range.collapsed) return null;
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+            return {};
+        }
 
-        const fragment = range.cloneContents();
+        const container = document.createElement("div");
+        container.appendChild(selection.getRangeAt(0).cloneContents());
+        maskSensitiveFields(container);
 
-        const tempDiv = document.createElement("div");
-        tempDiv.appendChild(fragment);
-
-        return simplifyHtmlForTranslation(tempDiv.innerHTML);
+        const isOnlyMasks =
+            container.textContent.includes(SENSITIVE_FIELD_MASK) &&
+            container.textContent.replaceAll(SENSITIVE_FIELD_MASK, "").trim() === "";
+        return isOnlyMasks
+            ? { status: "blocked" }
+            : { html: simplifyHtmlForTranslation(container.innerHTML) };
     }
 
     function simplifyHtmlForTranslation(html: string): string {

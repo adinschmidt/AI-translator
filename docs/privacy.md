@@ -18,7 +18,7 @@ The default Ollama endpoint is `http://localhost:11434`. Processing stays local 
 
 Sensitive-data redaction is enabled by default. It replaces recognized email addresses, phone numbers, US Social Security numbers, and Canadian Social Insurance numbers with placeholders before translation requests. Pattern matching can miss information. Quoted HTML attribute values are replaced with temporary placeholders and restored locally after translation.
 
-The extension does not translate selections that include password or payment fields. It recognizes them by field type and `autocomplete` value, so fields that a site does not label correctly can be missed.
+When a selection includes a filled-in password or payment field, the extension sends `****` in place of its value. It does not translate text selected inside such a field. It recognizes these fields by field type and `autocomplete` value, so fields that a site does not label correctly can be missed.
 
 With Debug mode off, the extension logs only warnings and errors to the browser console. Errors can still include request text, endpoint addresses, and provider responses. Debug mode adds request details. Redaction of API input does not redact all local logs. Review and remove sensitive data before sharing logs or screenshots.
 
