@@ -17,9 +17,7 @@
     "dependencies": {
         "@ai-sdk/anthropic": "4.0.53",
         "@ai-sdk/google": "4.0.69",
-        "@ai-sdk/mistral": "4.0.43",
         "@ai-sdk/openai": "4.0.66",
-        "@ai-sdk/xai": "4.0.58",
         "ai": "7.0.99",
         "dompurify": "3.4.15",
         "eld": "2.1.0"
